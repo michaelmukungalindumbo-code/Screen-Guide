@@ -272,7 +272,7 @@ class HelpHome : Activity() {
         fun one(way: String, icon: String, t: String, under: String? = null) = row(icon, t, if (wanted == way) "One moment\u2026" else under ?: if (o != null && o.last == way) "Last time" else null) { pick(way) }
         val l = ArrayList<View>()
         if (chats().isNotEmpty()) l.add(one(Helpers.WHATSAPP, "chat", "WhatsApp"))
-        l.add(one(Helpers.SMS, "phone", "SMS", if (flight()) "Flight mode is on: it may not go" else null))
+        l.add(one(Helpers.SMS, "phone", "SMS", if (flight()) "Flight mode: it may not go" else null))
         l.add(one(Helpers.APP, "share", "Another app", if (o?.last == Helpers.APP) null else "Bluetooth, email and more"))
         l.add(one(Helpers.COPY, "copy", "Copy the link"))
         return plate(*l.toTypedArray())
