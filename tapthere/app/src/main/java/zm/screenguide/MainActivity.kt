@@ -3463,6 +3463,10 @@ class IconView(c: Context, kind: String, fg: Int) : View(c) {
                 path { addRoundRect(RectF(X(9f), Y(2.5f), X(15f), Y(14f)), 3f * s, 3f * s, Path.Direction.CW) }
                 arc(12f, 11f, 6.5f, 0f, 180f); line(12f, 17.5f, 12f, 21.5f); line(8.5f, 21.5f, 15.5f, 21.5f)
             }
+            "keys" -> {   // a keyboard
+                path { addRoundRect(RectF(X(2f), Y(5.5f), X(22f), Y(18.5f)), 2.6f * s, 2.6f * s, Path.Direction.CW) }
+                for (k in 0..3) circle(6.3f + 3.8f * k, 10f, 1.15f, true); line(8.2f, 14.4f, 15.8f, 14.4f)
+            }
             "send" -> { line(12f, 19f, 12f, 5f); path { m(5.5f, 11.5f); l(12f, 5f); l(18.5f, 11.5f) } }
             "plus" -> { line(12f, 5f, 12f, 19f); line(5f, 12f, 19f, 12f) }
             "close" -> { line(6f, 6f, 18f, 18f); line(18f, 6f, 6f, 18f) }

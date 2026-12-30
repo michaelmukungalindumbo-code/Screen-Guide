@@ -8,7 +8,7 @@ object LiveLook {
 
     const val WAIT_MS = 4000L; const val HERE_MS = 1500L          // how often the phone asks: nobody has opened the link yet; the helper is here
     const val NOBODY_MS = 15 * 60_000L                            // nobody opened it: live help ends by itself
-    const val CARD_MS = 60_000L                                   // what the helper said stays this long at most (Repeat brings it back)
+    const val CARD_MS = 60_000L                                   // what the helper said stays this long at most (a tap on Watching brings it back)
 
     const val SEND_MS = 20_000L                                   // time to choose a person and send the link
     // Are the side buttons on this screen? Nothing is sent from the phone before the helper is here, so they can wait until then.
@@ -72,7 +72,7 @@ object LiveLook {
         (words.any { it.contains("drawn as boxes with words") || it.contains("money apps are never shown") || it.trim() == "List of buttons" } || titles.any { it.trim().startsWith("Help on their phone") && (it.contains("(ScreenGuide)") || it.contains("(TapThere)")) })
     const val OWN = "This link is for your helper, not for this phone. Send it to someone you trust. They open it on their own phone."
     // v0.176 (the owner's test, 29 Dec: the tablet stayed on ScreenGuide's own page, which the helper never sees, and nothing said to leave it)
-    const val JOINED = "Your helper is here. Open the app you need help with. They see its words. To speak to them, tap Answer."
+    const val JOINED = "Your helper is here. Open the app you need help with. They see its words. To answer them, tap Speak or Type."
     val JOINED_HERE = "Your helper cannot see ${App.name} itself. Go to your home screen and open the app you need help with."
     const val NOBODY = "Nobody opened the link, so live help has stopped. You can start it again any time."
 }

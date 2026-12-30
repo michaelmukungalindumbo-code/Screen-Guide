@@ -2,17 +2,18 @@ package zm.screenguide
 
 // v0.180 (the owner's tablet, 29 Dec: YouTube asked for the photos, and the person being helped had nothing on the screen to answer with. "Or voice
 // notes can do."): in live help both can speak. The person being helped taps Answer: a voice note, or one of four short answers. The helper's voice
-// plays by itself, and Repeat plays it again. Nothing is recorded before the tap, and nothing is sent before Send. The rules are here, without Android.
+// plays by itself, and a tap on its card plays it again. Nothing is recorded before the tap, and nothing is sent before Send. The rules are here, without Android.
 object LiveVoice {
     val QUICK = listOf("Yes", "No", "I don\u2019t see it", "Please wait")
     const val MOST_MS = 60_000L                              // one voice note
     const val FIRST_MS = 600L                                // a second tap in the same place is not Send
-    const val CARD_MS = 5_000L; const val NOTE_MS = 20_000L  // v0.181: the card goes this long after the voice has ended (it stayed a minute, on the keyboard), or when it could not be played
+    const val CARD_MS = 8_000L; const val NOTE_MS = 20_000L  // v0.181: the card goes this long after the voice has ended (it stayed a minute, on the keyboard), or when it could not be played
     const val GONE_MS = 700L                                 // the panel is still going away: no picture of it
     const val CLOSED_MS = 2_500L                             // Android may still have it on its list
     const val RATE = 16_000; const val BITS = 24_000         // a voice, small enough for a weak network: 3 KB for each second
 
     const val TITLE = "Answer your helper"
+    const val BY_VOICE = "Speak to your helper"; const val BY_HAND = "Type to your helper"   // the two buttons at the side
     const val SPEAK = "Tap and speak"
     const val ABOUT = "Speak, type, or tap an answer. Your helper gets it at once. It is not kept."   // v0.183: or type
     const val HEARS = "Speak now. Then tap Send."
@@ -26,12 +27,13 @@ object LiveVoice {
     val NOT_ALLOWED = "${App.name} may not use the microphone. Tap an answer below, or tap here to allow it."
     const val ENDED = "Live help has ended."
 
-    const val NOTE = "Voice note from your helper. To hear it again, tap Repeat."
-    const val NO_SOUND = "Your helper sent a voice note, but the sound of this phone is off. Turn it up, then tap Repeat."
-    const val NOT_HERE = "The voice note did not come. Tap Repeat to try again."
+    const val NOTE = "Voice note from your helper. Tap here to hear it again."
+    const val NO_SOUND = "Your helper sent a voice note, but the sound of this phone is off. Turn it up, then tap here."
+    const val NOT_HERE = "The voice note did not come. Tap here to try again."
 
     // v0.183 (the owner, 30 Dec: "just incase a user needs to type something instead of speaking"): or typed. No AI: it goes to the helper, as the voice does.
-    const val TYPE = "Or type it here"
+    const val TYPE = "Or type it here"; const val TYPE_NOW = "Type it here"
+    const val TYPING = "Your helper gets it at once. It is not kept."
     const val MOST_LETTERS = 160
     const val NO_SECRET = "Never send a PIN, a password or a code, not even to your helper. Take it out, then tap Send."
     // A PIN with its name, a card, or only a short number: that is what a code looks like, and a cheat asks for exactly that

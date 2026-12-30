@@ -249,7 +249,7 @@ class HelpHome : Activity() {
         val name = askedOne()?.let { Helpers.short(it.name) } ?: "Your helper"
         col.addView(head("$name is here", if (Live.pictures) "They see your screen. Now open the app you need help with. A ring shows you where to tap." else "They see the words on your screen. Now open the app you need help with. A ring shows you where to tap."))
         col.addView(wide("Go to my home screen", amber, onAmber, 20) { startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) })
-        val rows = arrayListOf(row("mic", LiveVoice.TITLE, "Speak, type, or tap an answer") { startActivity(Intent(this, AnswerActivity::class.java)) })
+        val rows = arrayListOf(row("mic", LiveVoice.BY_VOICE) { startActivity(Intent(this, AnswerActivity::class.java)) }, row("keys", LiveVoice.BY_HAND) { startActivity(Intent(this, AnswerActivity::class.java).putExtra(AnswerActivity.TYPE, true)) })
         if (Live.pictures) rows.add(row("eyeoff", "Show only the words") { Live.pictures = false; ScreenShare.stop(); Toast.makeText(this, LiveShot.ONLY_WORDS, Toast.LENGTH_LONG).show(); again() })
         col.addView(plate(*rows.toTypedArray())); col.addView(stop()); col.addView(safe())
     }

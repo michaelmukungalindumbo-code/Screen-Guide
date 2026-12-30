@@ -76,7 +76,7 @@ class TapThereTest {
         tap(By.desc("Get help")); tap(words("Send the link another way")); until("it is on") { Live.id == "tt" }; assertTrue("My screen was chosen", Live.pictures); Thread.sleep(2500); shot("9-send-with"); assertFalse("the side buttons lie over the people", has(By.desc("Stop live help")))
         assertTrue("the server is told which app this is", said.any { it.startsWith("/live/start") && it.contains("TapThere") })
         dev.pressBack(); must("waiting", words("Waiting for your helper")); shot("10-waiting"); tap(words("Copy the link")); Thread.sleep(500)
-        here = true; until("they came") { Live.helper }; must("the page says so", words("Your helper is here")); shot("11-here"); assertFalse("the same said twice", has(starts("Your helper cannot see")))
+        here = true; until("they came") { Live.helper }; must("the page says so", words("Your helper is here")); shot("11-here"); assertTrue("both ways to answer", has(words("Speak to your helper")) && has(words("Type to your helper"))); assertTrue("Stop is on the page", box(words("Stop"))?.let { it.bottom <= dev.displayHeight - 4 } == true); assertFalse("the same said twice", has(starts("Your helper cannot see")))
         tap(words("Go to my home screen")); must("the side buttons", By.desc("Stop live help")); Thread.sleep(1500); shot("12-on-the-home-screen")
         until("the screen goes to the helper", 20000) { said.any { it.contains("/screen") && it.contains("\"items\"") } }
         open(); must("back in the app", words("Your helper is here")); tap(words("Show only the words")); assertFalse(Live.pictures); tap(words("Stop")); until("it ends") { Live.id == null }; until("the server is told", 5000) { said.any { it.contains("/end") } }
@@ -93,12 +93,12 @@ class TapThereTest {
     // 0.2 (the owner's phone, 30 Dec): "Watchin". Every word under a side button is whole, with the largest letters too
     @Test fun wholeWordsAtTheSide() {
         val cut = ArrayList<String>(); var looked = 0
-        ins.runOnMainSync { for (f in listOf(1f, 1.15f, 1.3f, 2f)) for (w in listOf("Watching", "Waiting", "Answer", "Repeat", "Stop", "Here")) {
+        ins.runOnMainSync { for (f in listOf(1f, 1.15f, 1.3f, 2f)) for (w in listOf("Watching", "Waiting", "Speak", "Type", "Repeat", "Stop", "Here")) {
             val c = ctx.createConfigurationContext(android.content.res.Configuration(ctx.resources.configuration).apply { fontScale = f }); val b = GuideLook.sideButton(c, "people", w, w, GuideLook.INK) {}; val d = c.resources.displayMetrics.density
             b.measure(android.view.View.MeasureSpec.makeMeasureSpec((64 * d).toInt(), android.view.View.MeasureSpec.EXACTLY), android.view.View.MeasureSpec.makeMeasureSpec((62 * d).toInt(), android.view.View.MeasureSpec.EXACTLY)); b.layout(0, 0, b.measuredWidth, b.measuredHeight)
             val t = b.getChildAt(1) as android.widget.TextView; looked++; if (t.layout.getLineEnd(0) != w.length || t.layout.getLineWidth(0) > 64 * d || t.bottom > b.height) cut.add("$w at $f: ${w.take(t.layout.getLineEnd(0))}, ${t.bottom} of ${b.height}")
         } }
-        assertEquals(24, looked); assertTrue("cut: $cut", cut.isEmpty())
+        assertEquals(28, looked); assertTrue("cut: $cut", cut.isEmpty())
     }
     @Test fun thePeopleWhoHelp() {
         // A contact, made up, in the phone's own list

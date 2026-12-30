@@ -49,6 +49,7 @@ class AnswerActivity : Activity() {
     private val file: File get() = File(cacheDir, "answer.m4a")
 
     companion object {
+        const val TYPE = "type"   // they tapped Type: the box and the keyboard are open at once
         // For LiveGuideTest: GitHub's phone has no microphone, so there silence counts as a voice. Always false in the app.
         @Volatile internal var silenceCounts = false
     }
@@ -133,15 +134,22 @@ class AnswerActivity : Activity() {
             })
         }
         root.addView(quick)
+        typeFirst = b == null && intent.getBooleanExtra(TYPE, false)
+        if (typeFirst) { typed(true); window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE or WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE) }
         setContentView(root)
+        if (typeFirst) input.requestFocus()
     }
+    private var typeFirst = false
+    // The keyboard comes only to a window that is in front: some phones do not open it before
+    override fun onWindowFocusChanged(on: Boolean) { super.onWindowFocusChanged(on); if (on && typeFirst) { typeFirst = false; input.post { keyboard() } } }
+    private fun keyboard() { input.requestFocus(); (getSystemService(INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager).showSoftInput(input, 0) }
 
     private fun words(t: String, size: Float, c: Int, bold: Boolean) = TextView(this).apply { text = t; textSize = size; setTextColor(c); if (bold) typeface = Typeface.DEFAULT_BOLD }
     private fun pill(t: String, bg: Int, fg: Int, f: () -> Unit) = words(t, 17f, fg, true).apply {
         gravity = Gravity.CENTER; background = box(bg, 27); minHeight = dp(54); setPadding(dp(16), dp(8), dp(16), dp(8)); isClickable = true
         layoutParams = LinearLayout.LayoutParams(WRAP, WRAP); setOnClickListener { if (!busy) f() }
     }
-    private fun tell(t: String) { about.text = t; about.setTextColor(if (t == LiveVoice.ABOUT) mute else ink); about.setOnClickListener(null); about.isClickable = false }
+    private fun tell(t: String) { about.text = t; about.setTextColor(if (t == LiveVoice.ABOUT || t == LiveVoice.TYPING) mute else ink); about.setOnClickListener(null); about.isClickable = false }
     private fun idle(t: String) { busy = false; row.visibility = View.INVISIBLE; speak.visibility = View.VISIBLE; rest(false); tell(t) }
     // The short answers rest while a voice note is being made or sent
     private fun rest(on: Boolean) { quick.alpha = if (on) 0.35f else 1f; typing.alpha = quick.alpha; input.isEnabled = !on; speak.alpha = quick.alpha; for (i in 0 until quick.childCount) (quick.getChildAt(i) as LinearLayout).let { r -> for (k in 0 until r.childCount) r.getChildAt(k).isEnabled = !on }; setFinishOnTouchOutside(!on) }
@@ -187,11 +195,12 @@ class AnswerActivity : Activity() {
     }
     private fun drop() { val was = rec != null; val had = ready != null; rec?.let { try { it.stop() } catch (_: Exception) {}; it.release() }; rec = null; ui.removeCallbacks(tick); file.delete(); ready = null; window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); if (was) quiet(false); if (was || had) speaking(false) }
 
-    private fun typed(on: Boolean) { val v = if (on) View.GONE else View.VISIBLE; voice.visibility = v; quick.visibility = v }
+    private fun typed(on: Boolean) { val v = if (on) View.GONE else View.VISIBLE; voice.visibility = v; quick.visibility = v
+        input.hint = if (on) LiveVoice.TYPE_NOW else LiveVoice.TYPE; if (!busy && (about.text.toString() == LiveVoice.ABOUT || about.text.toString() == LiveVoice.TYPING)) tell(if (on) LiveVoice.TYPING else LiveVoice.ABOUT) }
     private fun sendWords() {
         if (busy || rec != null) return
         val t = input.text.toString().replace(Regex("\\s+"), " ").trim()
-        if (t.isEmpty()) { input.requestFocus(); (getSystemService(INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager).showSoftInput(input, 0); return }
+        if (t.isEmpty()) { keyboard(); return }
         if (LiveVoice.secret(t)) { tell(LiveVoice.NO_SECRET); about.setTextColor(ink); return }
         send(t, null, true)
     }

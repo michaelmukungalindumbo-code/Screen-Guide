@@ -70,7 +70,7 @@ object LiveShot {
     fun samePage(was: Set<String>, now: Set<String>) = if (was.isEmpty()) now.isEmpty() else was.count { it in now } >= was.size * 0.7
 
     // Said to the person. English only: no checked Nyanja or Bemba words for these yet.
-    const val JOINED = "Your helper is here and sees your screen. Open the app you need help with. To speak to them, tap Answer."
+    const val JOINED = "Your helper is here and sees your screen. Open the app you need help with. To answer them, tap Speak or Type."
     const val SHARING = "Your helper can see your screen. Tap here to stop."
     const val NO_PICTURES = "The pictures of your screen are not working now. Your helper sees the words."
     const val ASK_FIRST = "Your phone asks you first: tap \u201CStart now\u201D."

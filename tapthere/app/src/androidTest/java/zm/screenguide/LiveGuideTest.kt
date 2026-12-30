@@ -686,6 +686,7 @@ class LiveGuideTest {
         val stop = box(By.desc("Stop live help")); assertNotNull("$what: no Stop", stop); assertTrue("$what: Stop is cut $stop", stop!!.height() >= 40 && stop.bottom <= dev.displayHeight)
         box(By.pkg(ctx.packageName).text(Pattern.compile("(Tap|Your helper is|Waiting for your|Look for|Please).*", Pattern.DOTALL)), 2)?.let { assertFalse("$what: the card $it lies on Stop $stop", Rect.intersects(it, stop)) }
     }
+    private val hearAgain = By.desc(Pattern.compile("Your helper (is here|sees your screen)\\. Tap to hear them again")); private val bySpeaking = By.desc("Speak to your helper"); private val byTyping = By.desc("Type to your helper")
     @Test fun liveHelp() {
         sent.clear(); helperThere = false; point = null; pointNo = 0; Guides.active = null; Guides.setLang(ctx, "en")
         Server.standIn = { path, body ->
@@ -695,16 +696,16 @@ class LiveGuideTest {
         }
         try {
             open(settings); Thread.sleep(2500); Live.start("t1", "k", "https://example.org/live/t1"); Live.started -= LiveLook.SEND_MS; dev.swipe(dev.displayWidth / 2, dev.displayHeight * 6 / 10, dev.displayWidth / 2, dev.displayHeight * 58 / 100, 20)
-            assertTrue("the side buttons", waitHas(By.desc("Waiting for your helper"), 8000)); Thread.sleep(5000); shot("live-30-waiting"); liveSide("waiting")
+            assertTrue("the side buttons", waitHas(By.desc("Waiting for your helper"), 8000)); Thread.sleep(5000); shot("live-30-waiting"); liveSide("waiting"); assertFalse("nobody to answer yet", has(bySpeaking) || has(byTyping))
             assertTrue("something was sent before anybody opened the link: $sent", sent.isEmpty())
-            helperThere = true; waitFor("the helper came") { Guides.onCard.startsWith("Your helper is here") }; shot("live-31-here"); liveSide("here"); waitFor("the screen is sent") { sent.any { it.contains("Display") || it.contains("Battery") } }
+            helperThere = true; waitFor("the helper came") { Guides.onCard.startsWith("Your helper is here") }; shot("live-31-here"); liveSide("here"); assertNotNull("Speak", box(bySpeaking)); assertNotNull("Type", box(byTyping)); assertFalse("Repeat gave its place to Type", has(By.pkg(ctx.packageName).text("Repeat"))); waitFor("the screen is sent") { sent.any { it.contains("Display") || it.contains("Battery") } }
             // a point: the ring is on it, and goes with it
             val row = box(By.text("Display")) ?: run { for (k in 1..4) if (!has(By.text("Display"))) down(); box(By.text("Display"))!! }
             pointAt("Display", row); waitFor("the ring") { Guides.onCard == "Tap \u201CDisplay\u201D." && Guides.onRing != null }; Thread.sleep(700); shot("live-32-point"); liveSide("pointing")
             val was = Guides.onRing!!; dev.swipe(dev.displayWidth / 2, dev.displayHeight * 60 / 100, dev.displayWidth / 2, dev.displayHeight * 48 / 100, 40); Thread.sleep(2500)
             val nowAt = box(By.text("Display"))!!; val ring = Guides.onRing; shot("live-33-moved")
             assertTrue("the ring stayed behind: $was -> $ring, Display is at $nowAt", ring != null && ring.contains(nowAt.centerX(), nowAt.centerY()) && Math.abs(nowAt.centerY() - was.centerY()) > 20); liveSide("after the page moved")
-            click(By.desc("Say it again")); Thread.sleep(900); assertEquals("Tap \u201CDisplay\u201D.", Guides.onCard)
+            click(hearAgain); Thread.sleep(900); assertEquals("Tap \u201CDisplay\u201D.", Guides.onCard)
             Guides.onRing!!.let { sh("input tap ${it.centerX()} ${it.centerY()}") }; waitFor("the ring and the card go with the tap") { Guides.onRing == null && Guides.onCard.isEmpty() }
             // something that is not on this screen any more, and a box to type in that has no name
             Thread.sleep(1500); pointAt("Battery", Rect(10, 300, 200, 340)); waitFor("not on this screen") { Guides.onCard.startsWith("Look for \u201CBattery\u201D.") }; assertNull(Guides.onRing); shot("live-34-not-here"); liveSide("not here")
@@ -837,7 +838,7 @@ class LiveGuideTest {
                 200 to JSONObject().put("helper", helperThere).put("point", point ?: JSONObject.NULL).toString()
             }
         }
-        val answer = By.desc("Answer your helper"); val speak = By.desc("Tap and speak"); AnswerActivity.silenceCounts = true
+        val answer = bySpeaking; val speak = By.desc("Tap and speak"); AnswerActivity.silenceCounts = true
         fun voices() = answers.filter { it.has("voice") }
         try {
             Live.start("t7", "k", "https://example.org/live/t7", true); chatApp("contact"); waitFor("a picture of the contact", 20000) { pics.isNotEmpty() && sent.lastOrNull()?.contains("Voice call") == true }; Thread.sleep(800)
@@ -858,11 +859,11 @@ class LiveGuideTest {
             assertEquals("ftyp", String(m4a, 4, 4)); assertTrue("${m4a.size} bytes", m4a.size in 300..60_000); assertFalse(java.io.File(ctx.cacheDir, "answer.m4a").exists()); waitFor("the panel goes") { !has(speak) && Guides.onRing != null }
             // Not sent when they cancel, nor when they go away
             click(answer); click(speak); Thread.sleep(1200); click(By.text("Cancel")); assertTrue(waitHas(speak, 3000)); click(speak); Thread.sleep(1000); dev.pressHome(); Thread.sleep(2500); assertEquals("not sent by itself", 1, voices().size); assertFalse(has(speak))
-            // The helper speaks: it plays by itself, the ring they talk about stays, and Repeat plays it again
+            // The helper speaks: it plays by itself, the ring they talk about stays, and a tap on the card plays it again
             chatApp("contact"); waitFor("the contact again", 20000) { sent.last().contains("Voice call") }; Thread.sleep(1200); pointAt("Voice call, + \u2022\u2022\u2022\u2022", box(By.descStartsWith("Voice call"))!!); waitFor("the ring") { Guides.onRing != null }; Thread.sleep(1200)
             point = JSONObject().put("id", ++pointNo).put("say", "Your helper sent a voice note. Update ScreenGuide to hear it.").put("voice", 1)
             waitFor("the voice note") { Guides.onCard == LiveVoice.NOTE }; assertNotNull("the ring went away", Guides.onRing); waitFor("it plays, and the helper is told") { shown == pointNo }; shot("live-65-their-voice")
-            waitFor("the ring's own words again", 9000) { Guides.onCard == "Tap \u201CVoice call\u201D." }; click(By.desc("Say it again")); waitFor("Repeat") { Guides.onCard == LiveVoice.NOTE }; assertEquals("fetched twice", 1, asked)
+            waitFor("the ring's own words again", 9000) { Guides.onCard == "Tap \u201CVoice call\u201D." }; tapOn(By.pkg(ctx.packageName).text("Tap \u201CVoice call\u201D.")); waitFor("a tap on the card plays it again") { Guides.onCard == LiveVoice.NOTE }; assertEquals("fetched twice", 1, asked)
             // What the helper sends while they answer waits until they have finished
             Thread.sleep(3500); click(answer); assertTrue(waitHas(speak, 6000)); point = JSONObject().put("id", ++pointNo).put("say", "Take your time."); Thread.sleep(3500); assertEquals("over the panel", "", Guides.onCard); assertTrue("not yet", shown < pointNo)
             click(By.desc("Close")); waitFor("then it is there") { Guides.onCard == "Take your time." && shown == pointNo }
@@ -870,8 +871,8 @@ class LiveGuideTest {
             for ((k, sound) in listOf(HelperSounds.chrome, HelperSounds.iphone).withIndex()) {
                 voice = sound; point = JSONObject().put("id", ++pointNo).put("voice", 10 + k); waitFor("voice $k plays") { shown == pointNo }; assertEquals(LiveVoice.NOTE, Guides.onCard); Thread.sleep(2500)
             }
-            // v0.181 (the owner's tablet): the card stayed a minute, on the keyboard. It goes soon after the voice; Repeat brings it back
-            waitFor("the card goes", 9000) { Guides.onCard.isEmpty() }; click(By.desc("Say it again")); waitFor("and Repeat still has it") { Guides.onCard == LiveVoice.NOTE }
+            // v0.181 (the owner's tablet): the card stayed a minute, on the keyboard. It goes soon after the voice; the first button brings it back
+            waitFor("the card goes", 12000) { Guides.onCard.isEmpty() }; click(hearAgain); waitFor("and Watching still has it") { Guides.onCard == LiveVoice.NOTE }
             // A recording that cannot be played says so
             voice = "eA=="; point = JSONObject().put("id", ++pointNo).put("voice", 2); waitFor("it says so") { Guides.onCard == LiveVoice.NOT_HERE }
             click(By.desc("Stop live help")); waitFor("it ends") { Live.id == null }; waitFor("the helper's voice stays on the phone") { !java.io.File(ctx.cacheDir, "live_voice").exists() }
@@ -895,7 +896,7 @@ class LiveGuideTest {
             chatApp("contact"); Thread.sleep(2000); pointAt("Voice call, + \u2022\u2022\u2022\u2022", box(By.descStartsWith("Voice call"))!!); waitFor("the ring") { Guides.onRing != null }; Thread.sleep(800); open(settings); val t = System.currentTimeMillis()
             waitFor("the words about the page before go") { Guides.onCard.isEmpty() && Guides.onRing == null }; assertTrue("after ${System.currentTimeMillis() - t} ms", System.currentTimeMillis() - t < 4500); shot("live-73-another-app")
             // They answer: the buttons are back at once
-            click(By.desc("Answer your helper"), 9000); click(By.text(LiveVoice.QUICK[0])); waitFor("it goes") { answers.any { it.contains(LiveVoice.QUICK[0]) } }; waitFor("the panel goes", 5000) { !has(By.desc("Tap and speak")) }; val u = System.currentTimeMillis()
+            click(bySpeaking, 9000); click(By.text(LiveVoice.QUICK[0])); waitFor("it goes") { answers.any { it.contains(LiveVoice.QUICK[0]) } }; waitFor("the panel goes", 5000) { !has(By.desc("Tap and speak")) }; val u = System.currentTimeMillis()
             assertTrue("the side buttons", waitHas(By.desc("Stop live help"), 6000)); assertTrue("back after ${System.currentTimeMillis() - u} ms", System.currentTimeMillis() - u < 3500)
         } finally { Server.standIn = null; Live.stop(); Thread.sleep(2500) }
     }
@@ -907,7 +908,7 @@ class LiveGuideTest {
             if (path.endsWith("/answer")) { if (works) { answers.add(JSONObject(body.toString())); 200 to "{\"ok\":true}" } else 503 to "{}" }
             else { body?.optJSONObject("screen")?.let { sent.add(it.toString()) }; 200 to JSONObject().put("helper", helperThere).put("point", point ?: JSONObject.NULL).toString() }
         }
-        val answer = By.desc("Answer your helper"); val field = By.pkg(ctx.packageName).clazz("android.widget.EditText"); val sendIt = By.desc("Send what you typed")
+        val answer = bySpeaking; val field = By.pkg(ctx.packageName).clazz("android.widget.EditText"); val sendIt = By.desc("Send what you typed")
         // Not with "input text": the robot shares our process and holds the list of what is on the screen while it asks our own box what changed, for 5 seconds (see watchForWaits), and keys that wait so long end the run
         fun write(t: String) { dev.findObject(field)!!.text = t; forget(); Thread.sleep(300); val l = CountDownLatch(1); Handler(Looper.getMainLooper()).post { l.countDown() }; l.await(20, TimeUnit.SECONDS); Thread.sleep(1200); assertEquals(t, dev.findObject(field)?.text); forget() }
         fun typedNow() = answers.mapNotNull { it.optString("say").ifEmpty { null } }
@@ -920,6 +921,10 @@ class LiveGuideTest {
             val b = box(field)!!; val go = box(sendIt)!!; val keys = dev.displayHeight - sh("dumpsys window InputMethod").let { Regex("(?:mFrame|frame)=\\[\\d+,(\\d+)\\]").find(it)?.groupValues?.get(1)?.toIntOrNull() ?: 0 }
             assertTrue("whole: $b $go", b.height() >= 50 && go.height() >= 50 && b.right <= go.left && b.bottom <= dev.displayHeight && keys >= 0); assertFalse("the big button takes the room", has(By.desc("Tap and speak")))
             click(sendIt); waitFor("it goes") { typedNow().contains("I see two blue buttons") }; shot("type-3-sent-$look"); waitFor("the panel goes", 5000) { !has(field) }
+            // TapThere 0.3: Type at the side. One tap: the box is ready and the keyboard is open, with no microphone on the way
+            click(byTyping, 9000); assertTrue("the panel", waitHas(field, 6000)); waitFor("the keyboard opens by itself", 6000) { sh("dumpsys input_method").contains("mInputShown=true") }; Thread.sleep(900); shot("type-6-type-at-once-$look")
+            assertTrue("the box is ready", dev.findObject(field)!!.isFocused); forget(); assertFalse("the microphone is in the way", has(By.desc("Tap and speak"))); assertNotNull(box(By.text(LiveVoice.TYPING)))
+            write("Where is it now"); click(sendIt); waitFor("it goes") { typedNow().contains("Where is it now") }; waitFor("the panel goes", 5000) { !has(field) }
             if (look == "dark") continue
             // A code stays here; the words stay in the box
             click(answer, 9000); click(field); Thread.sleep(1200); write("my pin is 4826"); Thread.sleep(800); click(sendIt); assertTrue("it says no", waitHas(By.text(LiveVoice.NO_SECRET), 4000)); Thread.sleep(400); shot("type-4-a-code"); assertFalse("a code was sent", typedNow().any { it.contains("4826") })

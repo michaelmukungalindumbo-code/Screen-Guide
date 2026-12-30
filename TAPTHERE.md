@@ -9,6 +9,7 @@ An Android app with one job: someone you trust sees your screen and shows you wh
 - The person taps **Get help**, picks a helper, and the helper gets a link by WhatsApp or SMS. **The helper installs nothing.**
 - The helper sees the screen (or only its words) and taps a place. A ring shows on the person's phone.
 - Both can send voice notes. The person can also type (the owner asked for this on 30 December) or tap a quick answer.
+- The buttons at the side: Watching, Speak, Type, Stop. Type took the place of Repeat in 0.3 (his idea, 30 December). A tap on the helper's card, or on Watching, says it again.
 - It never taps or types for the person.
 
 Left out on purpose, they stay in ScreenGuide: teaching a guide, shared tasks, offline tasks, AI questions, ads, sign-in.

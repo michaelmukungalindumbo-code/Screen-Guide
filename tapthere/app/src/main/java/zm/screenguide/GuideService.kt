@@ -1176,9 +1176,9 @@ class GuideService : AccessibilityService(), TextToSpeech.OnInitListener {
     // ---- v0.180: both can speak (LiveVoice; AnswerActivity is the panel to answer) ----
     private var liveIsAway = false; private val liveLater = ArrayList<JSONObject>(); private var liveAskedAt = 0L; private var liveTold = 0
     private var liveHeard: JSONObject? = null; private var liveVoiceNo = 0   // the helper's newest voice note, if nothing came after it; which one is in the file
-    private fun liveAnswer() {
+    private fun liveAnswer(type: Boolean) {
         if (Live.answering) return
-        try { startActivity(Intent(this, AnswerActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) {}
+        try { startActivity(Intent(this, AnswerActivity::class.java).putExtra(AnswerActivity.TYPE, type).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) {}
     }
     private fun liveAway() { if (liveIsAway) return; liveIsAway = true; hush(); hideRing(); hideLabel() }
     private fun liveBack() {
@@ -1218,7 +1218,7 @@ class GuideService : AccessibilityService(), TextToSpeech.OnInitListener {
         imeTop = now; controlsOffKeyboard()
         if (labelBox != null && Guides.onCard.isNotEmpty() && Guides.onCard == liveSaid) showLabel(liveSaid, ring?.visibility == View.VISIBLE && lastTarget.centerY() > resources.displayMetrics.heightPixels / 2, false, if (livePoint != null) liveWho() else "Live help")
     }
-    private val liveVoiceGone = Runnable { val p = liveHeard; if (p != null && livePoint === p && mp == null && !Live.answering) liveClear() }   // Repeat still has it
+    private val liveVoiceGone = Runnable { val p = liveHeard; if (p != null && livePoint === p && mp == null && !Live.answering) liveClear() }   // the first side button still has it
     private fun liveSay(t: String) { liveSaid = t; imeTop = imeNow(); showLabel(t, ring?.visibility == View.VISIBLE && lastTarget.centerY() > resources.displayMetrics.heightPixels / 2, false, liveWho()) }
     private fun livePlay(p: JSONObject) {
         if (Live.answering) { liveLater.add(p); return }
@@ -1250,9 +1250,8 @@ class GuideService : AccessibilityService(), TextToSpeech.OnInitListener {
         val w = wm ?: return
         hideControls()
         val stop = GuideLook.sideButton(this, "close", "Stop", "Stop live help", GuideLook.RUST) { Stats.inc(this, "live_stopped"); liveStop(true) }
-        val again = GuideLook.sideButton(this, "refresh", "Repeat", "Say it again", GuideLook.INK) { liveAgain() }
         val state = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }; liveState = state
-        val col = DragLayout(this, { dx, dy -> movePill(dx, dy) }, { dropPill() }).apply { GuideLook.side(this); addView(state); addView(again); addView(stop) }
+        val col = DragLayout(this, { dx, dy -> movePill(dx, dy) }, { dropPill() }).apply { GuideLook.side(this); addView(state); addView(stop) }
         val lp = WindowManager.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
             WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN, PixelFormat.TRANSLUCENT)
@@ -1265,8 +1264,12 @@ class GuideService : AccessibilityService(), TextToSpeech.OnInitListener {
     private fun liveStateDraw() {
         val box = liveState ?: return; box.removeAllViews()
         val here = Live.helper
-        box.addView(GuideLook.sideButton(this, "people", if (here) (if (livePics()) "Watching" else "Here") else "Waiting", if (here) (if (livePics()) "Your helper sees your screen" else "Your helper is here") else "Waiting for your helper", if (here) GuideLook.GREEN else GuideLook.INK) { liveTell() })
-        if (here) box.addView(GuideLook.sideButton(this, "mic", "Answer", LiveVoice.TITLE, GuideLook.GREEN) { liveAnswer() })   // v0.180
+        box.addView(GuideLook.sideButton(this, "people", if (here) (if (livePics()) "Watching" else "Here") else "Waiting", if (here) (if (livePics()) "Your helper sees your screen" else "Your helper is here") + ". Tap to hear them again" else "Waiting for your helper", if (here) GuideLook.GREEN else GuideLook.INK) { liveAgain() })
+        if (!here) return
+        // TapThere 0.3 (the owner, 30 Dec, of Repeat: "is this button important, why can't it be replaced with a text icon, instead of clicking on the mic even if I want to send a text"):
+        // two ways to answer, one tap each. What the helper said is heard again with a tap on their card, or on the first button.
+        box.addView(GuideLook.sideButton(this, "mic", "Speak", LiveVoice.BY_VOICE, GuideLook.GREEN) { liveAnswer(false) })
+        box.addView(GuideLook.sideButton(this, "keys", "Type", LiveVoice.BY_HAND, GuideLook.GREEN) { liveAnswer(true) })
     }
     // Somebody opened the link, or closed it
     private fun liveHere() {

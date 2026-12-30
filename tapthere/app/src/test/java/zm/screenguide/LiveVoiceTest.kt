@@ -20,8 +20,10 @@ class LiveVoiceTest {
     @Test fun plainShortWords() {
         assertEquals(4, LiveVoice.QUICK.size); assertTrue(LiveVoice.QUICK.all { it.length <= 14 })
         for (t in listOf(LiveVoice.ABOUT, LiveVoice.HEARS, LiveVoice.FULL, LiveVoice.NOT_SENT, LiveVoice.NOT_SENT_TAP, LiveVoice.SILENT, LiveVoice.NO_MIC, LiveVoice.NOT_ALLOWED, LiveVoice.NOTE, LiveVoice.NO_SOUND, LiveVoice.NOT_HERE)) { assertTrue(t, t.length < 110); assertFalse(t, t.contains("\u2014")) }
-        for (t in listOf(LiveLook.JOINED, LiveShot.JOINED)) assertTrue("they are told how to answer", t.contains("tap Answer"))
-        assertTrue(LiveVoice.NOTE.contains("tap Repeat"))
+        for (t in listOf(LiveLook.JOINED, LiveShot.JOINED)) assertTrue("they are told how to answer, with the words on the two buttons", t.contains("tap Speak or Type") && !t.contains("tap Answer"))
+        // TapThere 0.3: Repeat gave its place to Type; the card itself plays it again
+        for (t in listOf(LiveVoice.NOTE, LiveVoice.NO_SOUND, LiveVoice.NOT_HERE)) { assertTrue(t, t.contains("tap here", true)); assertFalse(t, t.contains("Repeat")) }
+        assertTrue("time enough to tap the card", LiveVoice.CARD_MS in 6_000L..10_000L)
     }
     @Test fun onlyWhileThePanelIsOpen() {
         Live.panel = false; Live.panelGone = 0L; Live.id = null; assertFalse(Live.answering)
