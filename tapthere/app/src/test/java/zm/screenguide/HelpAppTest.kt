@@ -31,22 +31,17 @@ class HelpAppTest {
         for (bad in listOf(null, "", "not json", "{}", "[1,2]", "[{\"n\":\"x\"}]")) assertTrue("$bad", Helpers.parse(bad).isEmpty())
         var many = emptyList<Helpers.One>(); for (i in 0..9) many = Helpers.with(many, "P$i", "097700010$i"); assertEquals(Helpers.MOST, many.size); assertEquals("P9", many[0].name)
     }
-    // TapThere 0.2 (30 Dec): the helper had no WhatsApp. Reached by SMS once, so by SMS the next time too.
-    @Test fun theWayTheyAreReached() {
-        var l = Helpers.with(Helpers.with(emptyList(), "Chanda", "0966000222"), "Mutale", "0977000111"); assertTrue(l.none { it.sms })
-        l = Helpers.by(l, "+260 977 000 111", true); assertEquals("only this one, in the same place", listOf("Mutale" to true, "Chanda" to false), l.map { it.name to it.sms })
-        assertEquals("kept and read again", listOf(true, false), Helpers.parse(Helpers.text(l)).map { it.sms }); assertTrue(Helpers.helped(l, "0977000111", 5L)[0].sms); assertTrue(Helpers.with(l, "Mutale B", "0977000111")[0].sms)
-        assertFalse("and back", Helpers.by(l, "0977000111", false)[0].sms); assertFalse("a list from before", Helpers.parse("[{\"n\":\"x\",\"p\":\"0977000111\"}]")[0].sms); assertFalse(src("HelpHome.kt").contains("asIfWhatsApp = true"))
+    // 0.8 (the owner, 30 Dec: "why can't I pick how I share the link, why does it have to be automatic?"): they choose each time. The way they took last is only remembered, to say so.
+    @Test fun theWayTheyTookLast() {
+        var l = Helpers.with(Helpers.with(emptyList(), "Chanda", "0966000222"), "Mutale", "0977000111"); assertTrue(l.none { it.last.isNotEmpty() })
+        l = Helpers.by(l, "+260 977 000 111", Helpers.SMS); assertEquals("only this one, in the same place", listOf("Mutale" to "sms", "Chanda" to ""), l.map { it.name to it.last })
+        assertEquals("kept and read again", listOf("sms", ""), Helpers.parse(Helpers.text(l)).map { it.last }); assertEquals("sms", Helpers.helped(l, "0977000111", 5L)[0].last); assertEquals("sms", Helpers.with(l, "Mutale B", "0977000111")[0].last)
+        assertEquals("another way now", "app", Helpers.by(l, "0977000111", Helpers.APP)[0].last); assertEquals("a list from before 0.8", listOf("sms", "whatsapp", ""), Helpers.parse("[{\"n\":\"a\",\"p\":\"0977000111\",\"sms\":true},{\"n\":\"b\",\"p\":\"0977000112\",\"wa\":true},{\"n\":\"c\",\"p\":\"0977000113\"}]").map { it.last })
+        assertFalse(src("HelpHome.kt").contains("asIfWhatsApp = true"))
     }
-    // 0.5 (the owner, 30 Dec): Ask went to WhatsApp by itself, and this helper has none. Asked the first time, then the way that worked.
-    @Test fun nobodyIsTakenToWhatsAppOnAGuess() {
-        fun of(l: List<Helpers.One>, wa: Boolean = true) = Helpers.way(l[0], wa)
-        val new = Helpers.with(emptyList(), "Mutale", "0977000111"); assertEquals(Helpers.ASK, of(new)); assertEquals("this phone has no WhatsApp: only one way", Helpers.SMS, of(new, false))
-        assertEquals("an SMS always works", Helpers.SMS, of(Helpers.by(new, "0977000111", true))); assertEquals("WhatsApp was tried, nobody came", Helpers.ASK, of(Helpers.by(new, "0977000111", false)))
-        val came = Helpers.helped(new, "0977000111", 5L, true); assertEquals("they came from there", Helpers.WHATSAPP, of(came)); assertEquals("came by a copied link", Helpers.ASK, of(Helpers.helped(new, "0977000111", 5L)))
-        assertEquals("kept and read again", Helpers.WHATSAPP, of(Helpers.parse(Helpers.text(came)))); assertEquals("once is enough", Helpers.WHATSAPP, of(Helpers.helped(came, "0977000111", 6L))); assertEquals("chosen again from the contacts", Helpers.WHATSAPP, of(Helpers.with(came, "Mutale B", "+260977000111")))
-        val sms = Helpers.by(came, "0977000111", true); assertEquals("they said SMS now", Helpers.SMS, of(sms)); assertEquals("and back", Helpers.WHATSAPP, of(Helpers.by(sms, "0977000111", false)))
-        assertEquals("a list from before", Helpers.ASK, of(Helpers.parse("[{\"n\":\"x\",\"p\":\"0977000111\",\"c\":2}]")))
+    @Test fun nothingOpensByItself() {
+        val h = src("HelpHome.kt"); assertEquals("only what they tapped is sent", listOf("send(it)", "send(way)"), Regex("(?<!fun )\\bsend\\((?:it|way)\\)").findAll(h).map { it.value }.toList()); assertTrue(h.contains("wanted?.let { send(it) }") && h.contains("private fun pick(way: String) { if (Live.id != null) send(way) else if (busy) { wanted = way; again() } }"))
+        assertEquals("a tap, and nothing else, chooses", 1, Regex("(?<!fun )\\bpick\\(").findAll(h).count()); assertTrue(h.contains("{ pick(way) }"))
     }
     @Test fun oneSmsNotTwo() {
         val link = "https://screen-guide-server.onrender.com/live/" + "x".repeat(16)   // as the server makes it
@@ -83,6 +78,10 @@ class HelpAppTest {
     // 0.6 (the owner's recording, 30 Dec): 41 of 101 seconds went to the switch that Android had locked
     @Test fun theLockedSwitch() {
         for (s in 3..4) { assertTrue(SwitchOn.locked(33, s)); assertTrue(SwitchOn.locked(36, s)); assertFalse("no such lock before Android 13", SwitchOn.locked(32, s)) }; for (s in 0..2) assertFalse("from a store", SwitchOn.locked(36, s))
+        // His Infinix: the page about Ngeya has no three dots when Ngeya opens it
+        for (m in listOf("INFINIX", "Infinix", "TECNO MOBILE LIMITED", "itel", "OPPO", "realme", "OnePlus")) { assertTrue(m, SwitchOn.byList(m)); val s = SwitchOn.steps(m, 34)[1]; assertTrue(s.how, s.button == "Open the list of apps" && s.how.contains("in the list of apps") && s.how.contains("three dots")) }
+        for (m in listOf("samsung", "Google", "Xiaomi", "", null)) { assertFalse("$m", SwitchOn.byList(m)); assertEquals("Open App info", SwitchOn.steps(m, 34)[1].button) }
+        assertTrue(SwitchOn.steps("Google", 35)[0].how.contains("denied")); assertTrue(SwitchOn.steps("Google", 34)[0].how.contains("Restricted setting")); for (m in listOf("infinix", "Google")) for (v in 33..36) for (s in SwitchOn.steps(m, v)) assertTrue("Android cuts a longer one: ${s.toast}", s.toast.length <= 50)
         assertEquals(3, SwitchOn.STEPS.size); assertEquals(1, SwitchOn.after(0)); assertEquals(2, SwitchOn.after(1)); assertEquals("the last stays", 2, SwitchOn.after(2)); assertEquals(null, SwitchOn.asIfFile)
         for (s in SwitchOn.STEPS) assertTrue("Android cuts a longer one: ${s.toast}", s.toast.length <= 50)
         for (t in Regex("Toast.makeText\\(this, if \\(direct\\) \"([^\"]*)\" else \"([^\"]*)\"").find(src("HelpHome.kt"))!!.groupValues.drop(1)) assertTrue(t, t.replace("\${App.name}", "Ngeya").length <= 50)

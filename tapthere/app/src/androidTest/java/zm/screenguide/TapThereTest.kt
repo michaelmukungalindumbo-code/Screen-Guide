@@ -47,14 +47,14 @@ class TapThereTest {
     private fun open() { ctx.startActivity(ctx.packageManager.getLaunchIntentForPackage(ctx.packageName)!!.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)); must("the page", By.desc("Menu")); Thread.sleep(700) }
     private fun words(t: String) = By.pkg(ctx.packageName).text(t); private fun starts(t: String) = By.pkg(ctx.packageName).textStartsWith(t)
 
-    @Volatile private var here = false; @Volatile private var works = true; private val said = java.util.Collections.synchronizedList(ArrayList<String>())
+    @Volatile private var here = false; @Volatile private var works = true; @Volatile private var slow = 0L; private val question = "How do you want to send the link?"; private val said = java.util.Collections.synchronizedList(ArrayList<String>())
     @Before fun on() {
         assumeTrue(App.help)
         Configurator.getInstance().uiAutomationFlags = UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES; Configurator.getInstance().waitForIdleTimeout = 0
         dev = UiDevice.getInstance(ins); ctx.getSharedPreferences("sg", 0).edit().clear().commit(); ctx.getSharedPreferences("helpers", 0).edit().clear().commit(); Profile.set(ctx, "theme", "light"); Guides.load(ctx); Guides.setLang(ctx, "en")
-        here = false; works = true; said.clear(); Live.stop(); Helpers.now = ""; Helpers.choosing = false; Helpers.byWhatsApp = false
+        here = false; works = true; said.clear(); Live.stop(); Helpers.now = ""; Helpers.choosing = false; slow = 0L
         Server.standIn = { path, body -> said.add("$path $body")
-            if (path == "/live/start") { if (works) 200 to "{\"id\":\"tt\",\"key\":\"k\",\"url\":\"https://example.org/live/tt\"}" else 503 to "{\"detail\":\"Please try again in a minute.\"}" } else 200 to JSONObject().put("helper", here).put("point", JSONObject.NULL).toString() }
+            if (path == "/live/start") { if (slow > 0) Thread.sleep(slow); if (works) 200 to "{\"id\":\"tt\",\"key\":\"k\",\"url\":\"https://example.org/live/tt\"}" else 503 to "{\"detail\":\"Please try again in a minute.\"}" } else 200 to JSONObject().put("helper", here).put("point", JSONObject.NULL).toString() }
     }
     @After fun off() { if (!App.help) return; HelpHome.asIfWhatsApp = false; Live.stop(); Server.standIn = null; Profile.set(ctx, "theme", "auto"); sh("settings put system font_scale 1.0"); service(true); dev.pressHome(); Thread.sleep(500) }
 
@@ -86,8 +86,8 @@ class TapThereTest {
     }
     @Test fun askingAnotherWay() {
         service(true); open(); tap(By.desc("Get help")); must("who", words("Who should help you?")); shot("7-who"); works = false
-        tap(words("Send the link another way")); must("the server says no: it is said on the page", words("Please try again in a minute."), 15000); shot("8-no-link"); assertEquals(null, Live.id); works = true
-        tap(By.desc("Get help")); tap(words("Send the link another way")); until("it is on") { Live.id == "tt" }; assertTrue("My screen was chosen", Live.pictures); Thread.sleep(2500); shot("9-send-with"); assertFalse("the side buttons lie over the people", has(By.desc("Stop live help")))
+        tap(words("Without a contact")); must("the server says no: it is said on the page", words("Please try again in a minute."), 15000); shot("8-no-link"); assertEquals(null, Live.id); works = true
+        tap(By.desc("Get help")); tap(words("Without a contact")); until("it is on") { Live.id == "tt" }; assertTrue("My screen was chosen", Live.pictures); must("they choose", words(question)); tap(words("Another app")); until("the phone's own list") { dev.currentPackageName != ctx.packageName }; Thread.sleep(2000); shot("9-send-with"); assertFalse("the side buttons lie over the people", has(By.desc("Stop live help")))
         assertTrue("the server is told which app this is", said.any { it.startsWith("/live/start") && it.contains("Ngeya") })
         dev.pressBack(); must("waiting", words("Waiting for your helper")); shot("10-waiting"); tap(words("Copy the link")); Thread.sleep(500)
         here = true; until("they came") { Live.helper }; must("the page says so", words("Your helper is here")); shot("11-here"); assertTrue("both ways to answer", has(words("Speak to your helper")) && has(words("Type to your helper"))); assertTrue("Stop is on the page", box(words("Stop"))?.let { it.bottom <= dev.displayHeight - 4 } == true); assertFalse("the same said twice", has(starts("Your helper cannot see")))
@@ -96,23 +96,31 @@ class TapThereTest {
         open(); must("back in the app", words("Your helper is here")); tap(words("Show only the words")); assertFalse(Live.pictures); tap(words("Stop")); until("it ends") { Live.id == null }; until("the server is told", 5000) { said.any { it.contains("/end") } }
         must("the first page again", words("Need help with your phone?"))
     }
-    // 0.2 (the first test with a real helper, 30 Dec): the helper had no WhatsApp, and the page had no other way to reach them
-    @Test fun aHelperWithoutWhatsApp() {
+    // 0.8 (the owner, 30 Dec: "why can't I pick how I share the link, why does it have to be automatic?"): every way is there each time, and nothing opens by itself, also not the way they took last
+    @Test fun theyChooseTheWay() {
         HelpHome.asIfWhatsApp = true; service(true); Helpers.keep(ctx, listOf(Helpers.One("Aunt Mary", "0955000333", 0, 0L))); open(); must("the list", words("Aunt Mary")); assertFalse("nothing is said of somebody new", has(starts("Has not")) || has(starts("Helped you"))); shot("25-somebody-new")
-        for (look in listOf("light", "dark")) { Profile.set(ctx, "theme", look); open(); tap(By.desc("Ask Aunt Mary")); until("asked", 15000) { Live.id == "tt" }; Thread.sleep(2500); assertEquals("no other app opens by itself", ctx.packageName, dev.currentPackageName); must("the question", words("Does Aunt Mary have WhatsApp?")); must("yes", words("Yes, send in WhatsApp")); must("no", words("No, send an SMS")); shot("22-both-ways-$look")
-            box(words("Stop")).let { assertTrue("Stop is whole, without looking for it: $it", it != null && it.height() >= 56 * ctx.resources.displayMetrics.density && it.bottom <= dev.displayHeight - 4) }; if (look == "light") { tap(words("Stop")); until("it ends") { Live.id == null } } }
-        assertFalse(Helpers.all(ctx)[0].sms); tap(words("No, send an SMS")); until("the message is written") { dev.currentPackageName != ctx.packageName }; Thread.sleep(2500); shot("23-the-sms"); assertTrue("by SMS from now on", Helpers.all(ctx)[0].sms); assertFalse("the side buttons lie over it", has(By.desc("Stop live help")))
-        open(); must("sent, so now it waits", words("Waiting for Aunt Mary")); must("the other ways are still there", words("Send in WhatsApp")); must("and this one again", words("Send as SMS")); shot("26-sent-now-waiting")
-        // They come, and are asked again: the same way at once, without the question
-        here = true; must("they are here", words("Aunt Mary is here")); tap(words("Stop")); until("it ends") { Live.id == null }; here = false; open(); must("now there is something to say", words("Helped you today"))
-        tap(By.desc("Ask Aunt Mary")); until("asked again", 15000) { Live.id == "tt" }; until("the message is written, with one tap") { dev.currentPackageName != ctx.packageName }; Thread.sleep(1500)
-        open(); must("waiting", words("Waiting for Aunt Mary")); tap(words("Send in WhatsApp")); until("and back") { !Helpers.all(ctx)[0].sms }
+        try {
+            for (look in listOf("light", "dark")) { Profile.set(ctx, "theme", look); open(); tap(By.desc("Ask Aunt Mary")); must("the question, at once", words(question), 2500); for (w in listOf("WhatsApp", "SMS", "Another app", "Copy the link")) assertTrue(w, has(words(w))); until("the link is made", 15000) { Live.id == "tt" }; Thread.sleep(4000)
+                assertEquals("another app opened by itself", ctx.packageName, dev.currentPackageName); must("still the question", words(question)); shot("22-the-ways-$look")
+                box(words("Stop")).let { assertTrue("Stop is whole, without looking for it: $it", it != null && it.height() >= 56 * ctx.resources.displayMetrics.density && it.bottom <= dev.displayHeight - 4) }; if (look == "light") { tap(words("Stop")); until("it ends") { Live.id == null }; must("the list again", words("Who can help you now?")) } }
+            // His phone: in flight mode, with Wi-Fi
+            sh("settings put global airplane_mode_on 1"); must("it is said beside SMS", words("Flight mode is on: it may not go")); shot("22-flight-mode"); sh("settings put global airplane_mode_on 0"); until("and gone") { !has(starts("Flight mode")) }
+            tap(words("SMS")); until("the message is written") { dev.currentPackageName != ctx.packageName }; Thread.sleep(2500); shot("23-the-sms"); assertEquals("sms", Helpers.all(ctx)[0].last); assertFalse("the side buttons lie over it", has(By.desc("Stop live help")))
+            open(); must("sent, so now it waits", words("Waiting for Aunt Mary")); for (w in listOf("WhatsApp", "SMS", "Another app", "Copy the link")) assertTrue("$w is still there", has(words(w))); shot("26-sent-now-waiting"); box(words("Stop")).let { assertTrue("Stop is whole: $it", it != null && it.bottom <= dev.displayHeight - 4) }
+            here = true; must("they are here", words("Aunt Mary is here")); tap(words("Stop")); until("it ends") { Live.id == null }; here = false; open(); must("now there is something to say", words("Helped you today"))
+            // Asked again: the same question, and only a word about the last time
+            tap(By.desc("Ask Aunt Mary")); must("the question again", words(question)); must("what they took last", words("Last time")); until("the link is made", 15000) { Live.id == "tt" }; Thread.sleep(4000); assertEquals("the way of last time opened by itself", ctx.packageName, dev.currentPackageName); shot("27-last-time"); tap(words("Stop")); until("it ends") { Live.id == null }
+            // Quicker than the link: it goes as soon as the link is there
+            slow = 4000L; tap(By.desc("Ask Aunt Mary")); must("at once", words(question), 2500); tap(words("SMS")); assertEquals("there is no link yet", null, Live.id); must("it says so", words("One moment\u2026"), 2500); until("the message, by itself now: they had chosen", 15000) { dev.currentPackageName != ctx.packageName }; assertEquals("tt", Live.id); open(); tap(words("Stop")); until("it ends") { Live.id == null }
+            // Stop before the link is there: it ends, also on the server, and nothing opens
+            said.clear(); tap(By.desc("Ask Aunt Mary")); must("at once", words(question), 2500); tap(words("Stop")); must("the list again", words("Who can help you now?"), 2500); until("the server is told", 12000) { said.any { it.contains("/live/tt/end") } }; assertEquals(null, Live.id); assertEquals(ctx.packageName, dev.currentPackageName)
+        } finally { sh("settings put global airplane_mode_on 0") }
     }
-    // 0.5: the link is copied on the page with the question: that is an answer too. And Stop there forgets the question.
+    // The link is copied: that is a way too. With large letters. And Stop forgets the question.
     @Test fun copiedInPlaceOfSent() {
         HelpHome.asIfWhatsApp = true; service(true); sh("settings put system font_scale 1.3"); Thread.sleep(2500); Helpers.keep(ctx, listOf(Helpers.One("Chanda Mwape", "0966000222", 0, 0L))); open()
-        tap(By.desc("Ask Chanda Mwape")); until("asked", 15000) { Live.id == "tt" }; must("the question", words("Does Chanda have WhatsApp?")); shot("27-the-question-big"); find(words("Copy the link")); tap(words("Copy the link")); must("it waits now", words("Waiting for Chanda"))
-        tap(words("Stop")); until("it ends") { Live.id == null }; tap(By.desc("Ask Chanda Mwape")); until("asked", 15000) { Live.id == "tt" }; must("asked again: no way has worked yet", words("Does Chanda have WhatsApp?")); tap(words("Stop")); until("it ends") { Live.id == null }; assertFalse(Helpers.choosing)
+        tap(By.desc("Ask Chanda Mwape")); until("asked", 15000) { Live.id == "tt" }; must("the question", words(question)); shot("27-the-question-big"); tap(words("Copy the link")); must("it waits now", words("Waiting for Chanda"))
+        tap(words("Stop")); until("it ends") { Live.id == null }; tap(By.desc("Ask Chanda Mwape")); until("asked", 15000) { Live.id == "tt" }; must("asked again", words(question)); tap(words("Stop")); until("it ends") { Live.id == null }; assertFalse(Helpers.choosing)
     }
     // 0.2 (the owner's phone, 30 Dec): "Watchin". Every word under a side button is whole, with the largest letters too
     @Test fun wholeWordsAtTheSide() {
@@ -145,7 +153,7 @@ class TapThereTest {
         sh("content insert --uri content://com.android.contacts/raw_contacts --bind account_type:n: --bind account_name:n:"); val id = Regex("_id=(\\d+)").findAll(sh("content query --uri content://com.android.contacts/raw_contacts --projection _id")).last().groupValues[1]
         sh("content insert --uri content://com.android.contacts/data --bind raw_contact_id:i:$id --bind mimetype:s:vnd.android.cursor.item/name --bind data1:s:Mutale"); sh("content insert --uri content://com.android.contacts/data --bind raw_contact_id:i:$id --bind mimetype:s:vnd.android.cursor.item/phone_v2 --bind data1:s:+260977000111 --bind data2:i:2")
         service(true); open(); tap(By.desc("Get help")); tap(words("Choose from my contacts")); must("the phone's own list", By.text("Mutale"), 15000); shot("13-contacts"); box(By.text("Mutale"))!!.let { sh("input tap ${it.centerX()} ${it.centerY()}") }
-        until("it is on", 15000) { Live.id == "tt" }; Thread.sleep(4000); shot("14-the-message"); assertFalse("a name or a number was sent to the server: $said", said.any { it.contains("Mutale") || it.contains("977000") })
+        until("it is on", 15000) { Live.id == "tt" }; must("they choose", words(question)); shot("14-the-ways"); tap(words("SMS")); until("the message") { dev.currentPackageName != ctx.packageName }; Thread.sleep(2000); shot("14-the-message"); assertFalse("a name or a number was sent to the server: $said", said.any { it.contains("Mutale") || it.contains("977000") })
         open(); must("waiting for them", words("Waiting for Mutale")); shot("15-waiting-for"); here = true; must("they are here", words("Mutale is here")); shot("16-is-here"); tap(words("Stop")); until("it ends") { Live.id == null }
         // Now the page has them, with others who helped before
         val day = 86_400_000L; val now = System.currentTimeMillis()
@@ -154,7 +162,7 @@ class TapThereTest {
         for (look in listOf("light", "dark")) { Profile.set(ctx, "theme", look); open(); must("the people", words("Who can help you now?")); shot("17-people-$look") }
         assertTrue(has(words("Helped you today")) && has(words("Helped you yesterday"))); find(words("They never see bank, PIN or password screens")); shot("17-people-down"); open()
         tap(words("Chanda Mwape")); must("about them", words("Ask Chanda to help")); shot("18-one-person"); tap(words("Take Chanda off this list")); until("off the list") { Helpers.all(ctx).none { it.name.startsWith("Chanda") } }; Thread.sleep(900); assertFalse(has(words("Chanda Mwape")))
-        here = false; tap(By.desc("Ask Aunt Mary")); until("asked with one tap", 15000) { Live.id == "tt" }; Thread.sleep(3000); shot("19-asked"); open(); must("waiting", words("Waiting for Aunt Mary"))
+        here = false; tap(By.desc("Ask Aunt Mary")); until("asked with one tap", 15000) { Live.id == "tt" }; tap(words("SMS")); until("the message") { dev.currentPackageName != ctx.packageName }; Thread.sleep(2000); shot("19-asked"); open(); must("waiting", words("Waiting for Aunt Mary"))
         Live.stop(); Helpers.now = ""; must("the page follows", words("Who can help you now?")); tap(By.desc("Menu")); must("the menu", words("Look")); shot("20-menu"); tap(words("Look")); must("the looks", words("Light")); shot("21-look"); tap(words("Light")); must("light now", By.desc("Menu")); assertEquals("light", Profile.str(ctx, "theme", "auto"))
     }
 }
