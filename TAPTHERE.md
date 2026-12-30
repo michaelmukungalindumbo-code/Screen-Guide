@@ -133,14 +133,34 @@ Not explained: 35 seconds in Drive before her next ring. It needs a recording of
 
 Shared files changed in 0.6, so ScreenGuide needs them too: `GuideService.kt`, `LiveLook.kt`.
 
+**0.7 and server 1.29.0** (his two pictures of the helper's page on a tablet, 30 December: "It's not polished"). App, all unit and phone tests passed: https://github.com/michaelmukungalindumbo-code/Screen-Guide/actions/runs/52749574693/artifacts/18239947675. Server: pull request 76 in `Screen-Guide-Server`, all its tests pass, **waits for him**. 0.7 works with the old server too; our buttons then stay in the picture.
+
+| Seen on the helper's page | Cause | Fix |
+|---|---|---|
+| Grey slabs over whole rows, over the "+" and over the open menu (most likely the 35 seconds in Drive) | a file's row in Drive has only a name for screen readers; with a long number in it the whole row was painted over | `LiveShot.ink`: only what is not plain background is painted over, and a button drawn later with its own colour stays (`LiveTree`) |
+| The person's card and side buttons lie over the screen | they are on the phone, so they are in its picture | `liveWithout`: the places under them come from the app's own window (Android 14+ only), and only when it is the same all round them. Then the page draws the ring (`clean`, `ring`) |
+| Two rings, one a small square | the page's own mark and the ring in the picture | one ring, drawn by the page |
+| Her tap on "Scan" did not find the button | a menu that slides in was remembered where it began | `liveFresh`; `liveSnap` |
+| She had to scroll; the screen was higher than the page | drawn as wide as the page | server 1.29.0: all of it in sight, "Larger" when wanted; what to say in one row |
+
+How to look at the helper's page here: Playwright and Chrome are in the workspace; serve `main._LIVE_PAGE` with a made-up `/view` and `/pic` and take pictures at 600x790 (his tablet), 360x640 and 412x790.
+
+**Not tried on a real phone:** the app's own window (Android 14+): GitHub's test phone is Android 11, so a stand-in was used. When it does not fit, the old way is used. A second test phone with Android 14 needs a change in `.github/workflows/`, so his word.
+
+Shared files changed in 0.7, so ScreenGuide needs them too: `GuideService.kt`, `LiveShot.kt`, `Guides.kt`, `Server.kt`, `MainActivity.kt`.
+
 **Released:** server 1.28.9, pull request 75 in `Screen-Guide-Server`, on 30 December, when the owner wrote "Release pull request 75". The helper's page says Ngeya for Ngeya 0.4 (an older TapThere still gets ScreenGuide's name), and `/live/privacy` was seen live.
 
-**Waiting for the owner**, released from the ScreenGuide chat:
+**Waiting for the owner:**
+- Server 1.29.0, pull request 76 in `Screen-Guide-Server` (this chat).
+
+Released from the ScreenGuide chat:
 - ScreenGuide 0.183, pull request 183 in `Screen-Guide`: typing in ScreenGuide's live help.
 
 Check whether they are merged before you say anything about them.
 
 **Not tested yet with real people:**
+- ⬜ 0.7 with server 1.29.0: a picture of the helper's page in Drive with the menu open;
 - ⬜ 0.6 on his phone: the three steps, and back by itself; the words go soon after a tap; Ask puts the question, No opens the SMS with the link in it, and the next Ask opens the SMS at once; Type opens the keyboard at once; a tap on the voice card plays it again
 - ⬜ Send as SMS, no false card in the chat, "Tap ..." goes after the tap, the side buttons come back at once
 - ⬜ After Stop, the helper is in the list with "Helped you today"
