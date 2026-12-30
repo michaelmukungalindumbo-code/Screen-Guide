@@ -1164,7 +1164,7 @@ class GuideService : AccessibilityService(), TextToSpeech.OnInitListener {
         val gap = if ((ours != liveOurs || words) && liveInARow < LiveShot.BUSY && Build.VERSION.SDK_INT != 30) LiveShot.HURRY_MS else LiveShot.gap(liveInARow)   // Android 11 itself gives one picture a second
         if (livePicBusy || now - liveShotAt < gap) return
         if (!liveDirty && !words && ours == liveOurs && now - liveShotAt < LiveShot.LOOK_MS) return
-        livePicBusy = true; liveDirty = false; liveShotAt = now; val seq = liveSeq.incrementAndGet(); val prev = liveThumb; val wasClean = livePicClean; val (wide, good) = LiveShot.SIZES[liveSmall]; var still = false; var took = 0L
+        livePicBusy = true; liveDirty = false; liveShotAt = now; val seq = liveSeq.incrementAndGet(); val prev = liveThumb; val wasClean = livePicClean; val (wide, good) = LiveShot.SIZES[liveSmall]; var sameShot = false; var took = 0L
         val (sw, sh) = liveSize(); val was = if (ours == liveOurs && !words) liveThumb else null
         val mine = onScreen(listOf(labelBox, controls, dbg, ring, swipe)).map { intArrayOf(it.left * LiveShot.TW / sw - 1, it.top * LiveShot.TH / sh - 1, it.right * LiveShot.TW / sw + 1, it.bottom * LiveShot.TH / sh + 1) }
         val ourAll = if (Live.ringThere) onScreen(listOf(labelBox, controls, dbg, ring, swipe, infoCard)) else null; val ringAt = Guides.onRing?.let { Rect(it) }
@@ -1200,7 +1200,7 @@ class GuideService : AccessibilityService(), TextToSpeech.OnInitListener {
                     val px = IntArray(LiveShot.TW * LiveShot.TH); Bitmap.createScaledBitmap(show, LiveShot.TW, LiveShot.TH, true).getPixels(px, 0, LiveShot.TW, 0, 0, LiveShot.TW, LiveShot.TH)
                     val t = grey(px); thumb = t
                     if (!LiveShot.changed(was, t, mine)) { same = true; return@let }
-                    if (Live.sameThere && LiveShot.still(clean, wasClean, words, prev, t)) { still = true; return@let }
+                    if (Live.sameThere && LiveShot.still(clean, wasClean, words, prev, t)) { sameShot = true; return@let }
                     val o = java.io.ByteArrayOutputStream(); (if (wide < LiveShot.WIDTH) Bitmap.createScaledBitmap(show, wide, show.height * wide / LiveShot.WIDTH, true) else show).compress(if (Build.VERSION.SDK_INT >= 30) Bitmap.CompressFormat.WEBP_LOSSY else @Suppress("DEPRECATION") Bitmap.CompressFormat.WEBP, good, o)
                     pic = android.util.Base64.encodeToString(o.toByteArray(), android.util.Base64.NO_WRAP)
                 }
@@ -1209,7 +1209,7 @@ class GuideService : AccessibilityService(), TextToSpeech.OnInitListener {
             // Without our own ring in the picture, the page is told where it is
             val send = if (!clean) fresh else JSONObject(fresh.toString()).put("clean", true).apply { ringAt?.let { put("ring", JSONArray().put(LiveShot.part(it.left / sw.toFloat())).put(LiveShot.part(it.top / sh.toFloat())).put(LiveShot.part(it.width() / sw.toFloat())).put(LiveShot.part(it.height() / sh.toFloat()))) } }
             val r = if (same) null else if (hidden) Server.liveScreen(lid, key, JSONObject().put("private", true).put("app", snap.optString("app")), last, iid, seq = liveSeq.incrementAndGet())
-                else if (still && Live.id == lid) Server.liveScreen(lid, key, send, last, iid, same = true, seq = seq)
+                else if (sameShot && Live.id == lid) Server.liveScreen(lid, key, send, last, iid, same = true, seq = seq)
                 else if (pic.isNotEmpty() && Live.id == lid && Live.pictures) { val from = System.currentTimeMillis(); liveUpAt = from; Server.liveScreen(lid, key, send, last, iid, pic, seq = seq, took = liveTook).also { took = System.currentTimeMillis() - from; liveUpAt = 0L } } else null
             handler.post {
                 livePicBusy = false
