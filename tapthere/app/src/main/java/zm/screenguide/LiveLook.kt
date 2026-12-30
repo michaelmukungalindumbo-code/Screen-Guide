@@ -1,0 +1,68 @@
+package zm.screenguide
+
+// v0.171 (the owner, 28 Dec, a recording of "Get help from someone": "Are you sure the feature in this recording is polished?"): it was not.
+// The bar said "Sto / p" and lay over the top of every app; the helper's card lay over Stop; "Tap “(typed)”." means nothing; the ring stayed
+// where it was when the page moved; and the link opened on the same phone showed the screen inside itself. The rules, without Android.
+object LiveLook {
+    class Item(val name: String, val l: Int, val t: Int, val r: Int, val b: Int, val box: Boolean = false, val taps: Boolean = true)
+
+    const val WAIT_MS = 4000L; const val HERE_MS = 1500L          // how often the phone asks: nobody has opened the link yet; the helper is here
+    const val NOBODY_MS = 15 * 60_000L                            // nobody opened it: live help ends by itself
+    const val CARD_MS = 60_000L                                   // what the helper said stays this long at most (Repeat brings it back)
+
+    const val SEND_MS = 20_000L                                   // time to choose a person and send the link
+    // Are the side buttons on this screen? Nothing is sent from the phone before the helper is here, so they can wait until then.
+    fun side(own: Boolean, helper: Boolean, since: Long) = !own && (helper || since > SEND_MS)
+
+    // The words as the helper's page has them (the server hides long numbers and joins the spaces)
+    // v0.176 (the owner's tablet): what a screen reader adds is not part of a button's name ("..., Double tap to call."), and it was read out.
+    // Only at the end, and only after a name. These are the words that leave the phone: long numbers do not (Numbers).
+    private val hint = Regex("(?<=\\S)[,.;]?\\s+double[- ]tap (?:and hold )?(?:to|for) [^,.;]*[.]?$", RegexOption.IGNORE_CASE)
+    private val digits = Regex("\\d[\\d\\s,.\\-]*")
+    fun clean(s: String, most: Int = 80): String = if (LiveShot.secret(s)) neat(digits.replace(s) { "\u2022\u2022\u2022\u2022 " }, most) else neat(s, most)   // v0.177: "Your code is 123"
+    private fun neat(s: String, most: Int) = Numbers.hide(hint.replace(s.replace(Regex("\\s+"), " ").trim(), "")).trim().trimEnd(':', ',').trim().take(most)
+    // A box with words in it has no name to say
+    fun named(label: String): String? = clean(label).takeIf { it.isNotEmpty() && it != TYPED && it != "switch" && it != "that" }
+    const val TYPED = "(typed)"
+
+    // Which of the things on the screen now did the helper mean? The same words, the nearest one; with no words, the box in that place.
+    // taps: it could be tapped when the helper pointed at it (null: not known yet), so the title of the page it opened is something else.
+    fun pick(now: List<Item>, label: String, l: Int, t: Int, r: Int, b: Int, taps: Boolean? = null): Int {
+        fun far(i: Item) = Math.abs((i.l + i.r) - (l + r)) + Math.abs((i.t + i.b) - (t + b))
+        val n = named(label)
+        if (n != null) return now.indices.filter { clean(now[it].name) == n && (taps == null || now[it].taps == taps) }.minByOrNull { far(now[it]) } ?: -1
+        fun over(i: Item): Double {
+            val w = minOf(i.r, r) - maxOf(i.l, l); val h = minOf(i.b, b) - maxOf(i.t, t); if (w <= 0 || h <= 0) return 0.0
+            val all = (i.r - i.l).toDouble() * (i.b - i.t) + (r - l).toDouble() * (b - t) - w.toDouble() * h
+            return w.toDouble() * h / all
+        }
+        return now.indices.filter { over(now[it]) >= 0.6 }.maxByOrNull { over(now[it]) + (if (now[it].box) 0.2 else 0.0) } ?: -1
+    }
+
+    // Was that tap on what the helper meant? words: what the phone says was tapped; on: the ring is on it
+    fun tapped(label: String, words: List<String>, on: Boolean): Boolean { val n = named(label); return on || n != null && words.any { named(it) == n } }
+
+    // v0.176: "Voice call, + \u2022\u2022\u2022\u2022" is said as "Voice call"; a hidden number alone has no name to say
+    private val dots = Regex("[\\s,;:+(]*\u2022{4}[\\s)]*$")
+    fun spoken(n: String): String? = dots.replace(n, "").trim().takeIf { w -> w.any { it.isLetter() } }
+    // What the card says. here: it is on the screen now. English only where no Chinyanja or Icibemba words were given to us.
+    fun say(label: String, box: Boolean, here: Boolean, lang: String): String {
+        val n = named(label)?.let { spoken(it) }
+        if (n != null) {
+            val q = "\u201C$n\u201D"
+            if (!here) return "Look for $q. Your helper pointed at it, but it is not on this screen now."
+            return mapOf("ny" to "Dinani $q.", "bem" to "Kandeni $q.")[lang] ?: "Tap $q."
+        }
+        if (!here) return "Your screen changed. Wait for your helper to point again."
+        return mapOf("ny" to "Dinani apa.", "bem" to "Kandeni apa.")[lang] ?: if (box) "Tap the box where you type." else "Tap here."
+    }
+
+    // The link was opened on this same phone: the helper's page is on its screen
+    fun ownPage(words: List<String>): Boolean = words.any { it.trim().startsWith("Help on their phone") } &&
+        words.any { it.contains("drawn as boxes with words") || it.contains("money apps are never shown") || it.contains("(ScreenGuide)") || it.contains("(TapThere)") }
+    const val OWN = "This link is for your helper, not for this phone. Send it to someone you trust. They open it on their own phone."
+    // v0.176 (the owner's test, 29 Dec: the tablet stayed on ScreenGuide's own page, which the helper never sees, and nothing said to leave it)
+    const val JOINED = "Your helper is here. Open the app you need help with. They see its words. To speak to them, tap Answer."
+    val JOINED_HERE = "Your helper cannot see ${App.name} itself. Go to your home screen and open the app you need help with."
+    const val NOBODY = "Nobody opened the link, so live help has stopped. You can start it again any time."
+}

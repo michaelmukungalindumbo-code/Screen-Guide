@@ -1,0 +1,102 @@
+package zm.screenguide
+
+import android.app.UiAutomation
+import android.content.Intent
+import android.graphics.Rect
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.By
+import androidx.test.uiautomator.BySelector
+import androidx.test.uiautomator.Configurator
+import androidx.test.uiautomator.UiDevice
+import java.util.regex.Pattern
+import org.json.JSONObject
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
+import org.junit.Assume.assumeTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+
+// v0.183 (the owner, 29 and 30 Dec): TapThere's own page, on a phone, from the first time it is opened. Only in a build with whichApp=tapthere.
+// All names and numbers are made up.
+@RunWith(AndroidJUnit4::class)
+class TapThereTest {
+    private val ins = InstrumentationRegistry.getInstrumentation(); private val ctx = ins.targetContext; private lateinit var dev: UiDevice
+    private fun sh(c: String) = dev.executeShellCommand(c)
+    private fun shot(name: String) { Thread.sleep(500); sh("mkdir -p /data/local/tmp/screens"); sh("screencap -p /data/local/tmp/screens/tt-$name.png") }
+    private fun forget() { try { ins.getUiAutomation(UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES).let { it.serviceInfo = it.serviceInfo } } catch (_: Exception) {} }
+    private fun has(s: BySelector) = try { dev.hasObject(s) } finally { forget() }
+    private fun waitHas(s: BySelector, ms: Long = 9000): Boolean { val t = System.currentTimeMillis(); while (!has(s)) { if (System.currentTimeMillis() - t > ms) return false; Thread.sleep(120) }; return true }
+    private fun box(s: BySelector): Rect? { for (i in 1..8) try { return dev.findObject(s)?.visibleBounds } catch (_: Exception) { Thread.sleep(150) } finally { forget() }; return null }
+    private fun must(what: String, s: BySelector, ms: Long = 9000) { if (!waitHas(s, ms)) { shot("problem"); fail("$what: $s is not there") } }
+    private fun find(s: BySelector): Rect {   // it may be further down
+        for (i in 1..6) { box(s)?.let { if (it.height() >= 14 && it.bottom <= dev.displayHeight - 8) return it }; sh("input swipe ${dev.displayWidth / 2} ${dev.displayHeight * 70 / 100} ${dev.displayWidth / 2} ${dev.displayHeight * 45 / 100} 400"); Thread.sleep(900) }
+        shot("problem"); fail("$s is not on the page"); return Rect()
+    }
+    private fun tap(s: BySelector) { val r = find(s); sh("input tap ${r.centerX()} ${r.centerY()}"); Thread.sleep(700) }
+    private fun until(what: String, ms: Long = 12000, ok: () -> Boolean) { val t = System.currentTimeMillis(); while (!ok()) { if (System.currentTimeMillis() - t > ms) { shot("problem"); fail(what) }; Thread.sleep(80) } }
+    private fun service(on: Boolean) {
+        if (on) { sh("settings put secure enabled_accessibility_services ${ctx.packageName}/zm.screenguide.GuideService"); sh("settings put secure accessibility_enabled 1"); for (i in 1..40) { if (sh("dumpsys accessibility").contains(Regex("Bound services:\\{Service\\[label=${App.name}"))) break; Thread.sleep(250) } }
+        else { sh("settings delete secure enabled_accessibility_services"); Thread.sleep(1500) }
+    }
+    private fun open() { ctx.startActivity(ctx.packageManager.getLaunchIntentForPackage(ctx.packageName)!!.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)); must("the page", By.desc("Menu")); Thread.sleep(700) }
+    private fun words(t: String) = By.pkg(ctx.packageName).text(t); private fun starts(t: String) = By.pkg(ctx.packageName).textStartsWith(t)
+
+    @Volatile private var here = false; @Volatile private var works = true; private val said = java.util.Collections.synchronizedList(ArrayList<String>())
+    @Before fun on() {
+        assumeTrue(App.help)
+        Configurator.getInstance().uiAutomationFlags = UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES; Configurator.getInstance().waitForIdleTimeout = 0
+        dev = UiDevice.getInstance(ins); ctx.getSharedPreferences("sg", 0).edit().clear().commit(); ctx.getSharedPreferences("helpers", 0).edit().clear().commit(); Profile.set(ctx, "theme", "light"); Guides.load(ctx); Guides.setLang(ctx, "en")
+        here = false; works = true; said.clear(); Live.stop()
+        Server.standIn = { path, body -> said.add("$path $body")
+            if (path == "/live/start") { if (works) 200 to "{\"id\":\"tt\",\"key\":\"k\",\"url\":\"https://example.org/live/tt\"}" else 503 to "{\"detail\":\"Please try again in a minute.\"}" } else 200 to JSONObject().put("helper", here).put("point", JSONObject.NULL).toString() }
+    }
+    @After fun off() { if (!App.help) return; Live.stop(); Server.standIn = null; Profile.set(ctx, "theme", "auto"); sh("settings put system font_scale 1.0"); service(true); dev.pressHome(); Thread.sleep(500) }
+
+    @Test fun theFirstMinute() {
+        service(false)
+        for (look in listOf("dark", "light")) { Profile.set(ctx, "theme", look); open(); must("it says what it does before anything", words("One step before you start")); shot("1-setup-$look") }
+        assertTrue("what is read, and who gets it", has(By.pkg(ctx.packageName).textContains("sends them to that helper"))); find(words("Privacy policy")); shot("1-setup-down")
+        tap(words("I agree, switch it on")); until("the phone's settings") { dev.currentPackageName == "com.android.settings" }; Thread.sleep(1500); shot("2-the-switch")
+        dev.pressBack(); Thread.sleep(900); if (dev.currentPackageName != ctx.packageName) open(); must("it says where the switch is", starts("On your ")); shot("3-not-on-yet")
+        service(true); must("it sees by itself that it is on", words("Need help with your phone?"), 12000); shot("4-first"); assertNotNull(box(By.desc("Get help")))
+        Profile.set(ctx, "theme", "dark"); open(); shot("4-first-dark"); val b = box(By.desc("Get help"))!!; assertTrue("a big button: $b", b.width() >= dev.displayWidth * 34 / 100 && b.bottom < dev.displayHeight)
+        // The choice, and what it means
+        tap(By.desc("Only words")); must("it says so", starts("No pictures, only the words")); shot("5-only-words"); find(words("They can never tap or type for you")); shot("5-down")
+        sh("settings put system font_scale 1.3"); Thread.sleep(2500); open(); shot("6-big-words"); assertNotNull(box(By.desc("Get help")))
+    }
+    @Test fun askingAnotherWay() {
+        service(true); open(); tap(By.desc("Get help")); must("who", words("Who should help you?")); shot("7-who"); works = false
+        tap(words("Send the link another way")); must("the server says no: it is said on the page", words("Please try again in a minute."), 15000); shot("8-no-link"); assertEquals(null, Live.id); works = true
+        tap(By.desc("Get help")); tap(words("Send the link another way")); until("it is on") { Live.id == "tt" }; assertTrue("My screen was chosen", Live.pictures); Thread.sleep(2500); shot("9-send-with"); assertFalse("the side buttons lie over the people", has(By.desc("Stop live help")))
+        assertTrue("the server is told which app this is", said.any { it.startsWith("/live/start") && it.contains("TapThere") })
+        dev.pressBack(); must("waiting", words("Waiting for your helper")); shot("10-waiting"); tap(words("Copy the link")); Thread.sleep(500)
+        here = true; until("they came") { Live.helper }; must("the page says so", words("Your helper is here")); shot("11-here"); assertFalse("the same said twice", has(starts("Your helper cannot see")))
+        tap(words("Go to my home screen")); must("the side buttons", By.desc("Stop live help")); Thread.sleep(1500); shot("12-on-the-home-screen")
+        until("the screen goes to the helper", 20000) { said.any { it.contains("/screen") && it.contains("\"items\"") } }
+        open(); must("back in the app", words("Your helper is here")); tap(words("Show only the words")); assertFalse(Live.pictures); tap(words("Stop")); until("it ends") { Live.id == null }; until("the server is told", 5000) { said.any { it.contains("/end") } }
+        must("the first page again", words("Need help with your phone?"))
+    }
+    @Test fun thePeopleWhoHelp() {
+        // A contact, made up, in the phone's own list
+        sh("content insert --uri content://com.android.contacts/raw_contacts --bind account_type:n: --bind account_name:n:"); val id = Regex("_id=(\\d+)").findAll(sh("content query --uri content://com.android.contacts/raw_contacts --projection _id")).last().groupValues[1]
+        sh("content insert --uri content://com.android.contacts/data --bind raw_contact_id:i:$id --bind mimetype:s:vnd.android.cursor.item/name --bind data1:s:Mutale"); sh("content insert --uri content://com.android.contacts/data --bind raw_contact_id:i:$id --bind mimetype:s:vnd.android.cursor.item/phone_v2 --bind data1:s:+260977000111 --bind data2:i:2")
+        service(true); open(); tap(By.desc("Get help")); tap(words("Choose from my contacts")); must("the phone's own list", By.text("Mutale"), 15000); shot("13-contacts"); box(By.text("Mutale"))!!.let { sh("input tap ${it.centerX()} ${it.centerY()}") }
+        until("it is on", 15000) { Live.id == "tt" }; Thread.sleep(4000); shot("14-the-message"); assertFalse("a name or a number was sent to the server: $said", said.any { it.contains("Mutale") || it.contains("977000") })
+        open(); must("waiting for them", words("Waiting for Mutale")); shot("15-waiting-for"); here = true; must("they are here", words("Mutale is here")); shot("16-is-here"); tap(words("Stop")); until("it ends") { Live.id == null }
+        // Now the page has them, with others who helped before
+        val day = 86_400_000L; val now = System.currentTimeMillis()
+        assertEquals("they helped once", listOf(1), Helpers.all(ctx).map { it.count })
+        Helpers.keep(ctx, Helpers.all(ctx) + listOf(Helpers.One("Chanda Mwape", "0966000222", 4, now - day), Helpers.One("Aunt Mary", "0955000333", 1, now - 9 * day)))
+        for (look in listOf("light", "dark")) { Profile.set(ctx, "theme", look); open(); must("the people", words("Who can help you now?")); shot("17-people-$look") }
+        assertTrue(has(words("Helped you today")) && has(words("Helped you yesterday"))); find(words("They never see bank, PIN or password screens")); shot("17-people-down"); open()
+        tap(words("Chanda Mwape")); must("about them", words("Ask Chanda to help")); shot("18-one-person"); tap(words("Take Chanda off this list")); until("off the list") { Helpers.all(ctx).none { it.name.startsWith("Chanda") } }; Thread.sleep(900); assertFalse(has(words("Chanda Mwape")))
+        here = false; tap(By.desc("Ask Aunt Mary")); until("asked with one tap", 15000) { Live.id == "tt" }; Thread.sleep(3000); shot("19-asked"); open(); must("waiting", words("Waiting for Aunt Mary"))
+        Live.stop(); Helpers.now = ""; must("the page follows", words("Who can help you now?")); tap(By.desc("Menu")); must("the menu", words("Look")); shot("20-menu"); tap(words("Look")); must("the looks", words("Light")); shot("21-look"); tap(words("Light")); must("light now", By.desc("Menu")); assertEquals("light", Profile.str(ctx, "theme", "auto"))
+    }
+}

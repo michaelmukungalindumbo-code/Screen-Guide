@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- v0.166: only in the phone test, never in the app: a small stand-in for a chat app (PretendChat), for the free guides -->
+    <application>
+        <activity android:name="zm.screenguide.PretendChat" android:exported="true" android:launchMode="singleTask"
+            android:theme="@android:style/Theme.DeviceDefault.Light.NoActionBar" android:windowSoftInputMode="adjustResize|stateHidden"/>
+    </application>
+</manifest>

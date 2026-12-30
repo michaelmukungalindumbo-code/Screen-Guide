@@ -1,0 +1,13 @@
+<!-- v0.168 (the owner, 26 Dec, picked number 7, "The right one"): a screen full of things, and the one to tap is lit -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#80FFFFFF" android:pathData="M34.3,30.3h5.4a4,4 0 0 1 4,4v5.4a4,4 0 0 1 -4,4h-5.4a4,4 0 0 1 -4,-4v-5.4a4,4 0 0 1 4,-4z"/>
+    <path android:fillColor="#80FFFFFF" android:pathData="M51.3,28.3h5.4a4,4 0 0 1 4,4v4.4a4,4 0 0 1 -4,4h-5.4a4,4 0 0 1 -4,-4v-4.4a4,4 0 0 1 4,-4z"/>
+    <path android:fillColor="#80FFFFFF" android:pathData="M68.3,30.3h5.4a4,4 0 0 1 4,4v5.4a4,4 0 0 1 -4,4h-5.4a4,4 0 0 1 -4,-4v-5.4a4,4 0 0 1 4,-4z"/>
+    <path android:fillColor="#80FFFFFF" android:pathData="M34.3,47.3h5.4a4,4 0 0 1 4,4v5.4a4,4 0 0 1 -4,4h-5.4a4,4 0 0 1 -4,-4v-5.4a4,4 0 0 1 4,-4z"/>
+    <path android:fillColor="#80FFFFFF" android:pathData="M68.3,47.3h5.4a4,4 0 0 1 4,4v5.4a4,4 0 0 1 -4,4h-5.4a4,4 0 0 1 -4,-4v-5.4a4,4 0 0 1 4,-4z"/>
+    <path android:fillColor="#80FFFFFF" android:pathData="M34.3,64.3h5.4a4,4 0 0 1 4,4v5.4a4,4 0 0 1 -4,4h-5.4a4,4 0 0 1 -4,-4v-5.4a4,4 0 0 1 4,-4z"/>
+    <path android:fillColor="#80FFFFFF" android:pathData="M51.3,64.3h5.4a4,4 0 0 1 4,4v5.4a4,4 0 0 1 -4,4h-5.4a4,4 0 0 1 -4,-4v-5.4a4,4 0 0 1 4,-4z"/>
+    <path android:fillColor="#80FFFFFF" android:pathData="M68.3,64.3h5.4a4,4 0 0 1 4,4v5.4a4,4 0 0 1 -4,4h-5.4a4,4 0 0 1 -4,-4v-5.4a4,4 0 0 1 4,-4z"/>
+    <path android:fillColor="#FFFFFFFF" android:fillType="evenOdd" android:pathData="M49.4,42.6h9.2a6.8,6.8 0 0 1 6.8,6.8v9.2a6.8,6.8 0 0 1 -6.8,6.8h-9.2a6.8,6.8 0 0 1 -6.8,-6.8v-9.2a6.8,6.8 0 0 1 6.8,-6.8zM49.87,53.13L52.55,55.80L58.68,49.18L61.32,51.62L53.92,59.62L51.33,59.67L47.33,55.67z"/>
+</vector>

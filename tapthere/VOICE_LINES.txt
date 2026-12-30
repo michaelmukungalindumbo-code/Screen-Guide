@@ -1,0 +1,40 @@
+VOICE LINES TO RECORD (your own voice sounds better than a robot voice)
+Name each file exactly: <id>_<language>.mp3  (language = ny or bem). Put them in app/src/main/res/raw/ and rebuild.
+The Chinyanja and Icibemba wording is a DRAFT. Correct it before you record.
+
+== Turn on Wi-Fi ==
+wifi_1_ny.mp3  (Chinyanja):  Dinani Settings.
+wifi_1_bem.mp3  (Icibemba):  Kandeni Settings.
+wifi_2_ny.mp3  (Chinyanja):  Dinani pamene pawala.
+wifi_2_bem.mp3  (Icibemba):  Kandeni apabalima.
+wifi_3_ny.mp3  (Chinyanja):  Dinani Internet.
+wifi_3_bem.mp3  (Icibemba):  Kandeni Internet.
+wifi_4_ny.mp3  (Chinyanja):  Dinani kuti muyatse Wi-Fi.
+wifi_4_bem.mp3  (Icibemba):  Kandeni ukupyunga Wi-Fi.
+
+== Turn on Bluetooth ==
+bluetooth_1_ny.mp3  (Chinyanja):  Dinani Settings.
+bluetooth_1_bem.mp3  (Icibemba):  Kandeni Settings.
+bluetooth_2_ny.mp3  (Chinyanja):  Dinani pamene pawala.
+bluetooth_2_bem.mp3  (Icibemba):  Kandeni apabalima.
+bluetooth_3_ny.mp3  (Chinyanja):  Dinani kuti muyatse Bluetooth.
+bluetooth_3_bem.mp3  (Icibemba):  Kandeni ukupyunga Bluetooth.
+
+== Turn on Airplane mode ==
+airplane_1_ny.mp3  (Chinyanja):  Dinani Settings.
+airplane_1_bem.mp3  (Icibemba):  Kandeni Settings.
+airplane_2_ny.mp3  (Chinyanja):  Dinani pamene pawala.
+airplane_2_bem.mp3  (Icibemba):  Kandeni apabalima.
+airplane_3_ny.mp3  (Chinyanja):  Dinani kuti muyatse Airplane mode.
+airplane_3_bem.mp3  (Icibemba):  Kandeni ukupyunga Airplane mode.
+
+== Turn on Hotspot ==
+hotspot_1_ny.mp3  (Chinyanja):  Dinani Settings.
+hotspot_1_bem.mp3  (Icibemba):  Kandeni Settings.
+hotspot_2_ny.mp3  (Chinyanja):  Dinani pamene pawala.
+hotspot_2_bem.mp3  (Icibemba):  Kandeni apabalima.
+hotspot_3_ny.mp3  (Chinyanja):  Dinani pamene pawala.
+hotspot_3_bem.mp3  (Icibemba):  Kandeni apabalima.
+hotspot_4_ny.mp3  (Chinyanja):  Dinani kuti muyatse Hotspot.
+hotspot_4_bem.mp3  (Icibemba):  Kandeni ukupyunga Hotspot.
+

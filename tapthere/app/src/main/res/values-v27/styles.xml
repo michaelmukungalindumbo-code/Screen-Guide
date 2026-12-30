@@ -1,0 +1,12 @@
+<resources>
+    <style name="SG" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:colorAccent">#145A3D</item>
+        <item name="android:colorPrimary">#FAF6EF</item>
+        <item name="android:colorPrimaryDark">#FAF6EF</item>
+        <item name="android:statusBarColor">#FAF6EF</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:navigationBarColor">#FAF6EF</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:windowBackground">@color/sg_paper</item>
+    </style>
+</resources>

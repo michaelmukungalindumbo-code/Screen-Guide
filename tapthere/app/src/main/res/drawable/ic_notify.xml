@@ -1,0 +1,13 @@
+<!-- v0.168: the new icon in the notification bar, in one colour, as Android wants (it was the ring) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#99FFFFFF" android:pathData="M3.7,2.2h2.2a1.5,1.5 0 0 1 1.5,1.5v2.2a1.5,1.5 0 0 1 -1.5,1.5h-2.2a1.5,1.5 0 0 1 -1.5,-1.5v-2.2a1.5,1.5 0 0 1 1.5,-1.5z"/>
+    <path android:fillColor="#99FFFFFF" android:pathData="M10.9,2.2h2.2a1.5,1.5 0 0 1 1.5,1.5v2.2a1.5,1.5 0 0 1 -1.5,1.5h-2.2a1.5,1.5 0 0 1 -1.5,-1.5v-2.2a1.5,1.5 0 0 1 1.5,-1.5z"/>
+    <path android:fillColor="#99FFFFFF" android:pathData="M18.1,2.2h2.2a1.5,1.5 0 0 1 1.5,1.5v2.2a1.5,1.5 0 0 1 -1.5,1.5h-2.2a1.5,1.5 0 0 1 -1.5,-1.5v-2.2a1.5,1.5 0 0 1 1.5,-1.5z"/>
+    <path android:fillColor="#99FFFFFF" android:pathData="M3.7,9.4h2.2a1.5,1.5 0 0 1 1.5,1.5v2.2a1.5,1.5 0 0 1 -1.5,1.5h-2.2a1.5,1.5 0 0 1 -1.5,-1.5v-2.2a1.5,1.5 0 0 1 1.5,-1.5z"/>
+    <path android:fillColor="#99FFFFFF" android:pathData="M18.1,9.4h2.2a1.5,1.5 0 0 1 1.5,1.5v2.2a1.5,1.5 0 0 1 -1.5,1.5h-2.2a1.5,1.5 0 0 1 -1.5,-1.5v-2.2a1.5,1.5 0 0 1 1.5,-1.5z"/>
+    <path android:fillColor="#99FFFFFF" android:pathData="M3.7,16.6h2.2a1.5,1.5 0 0 1 1.5,1.5v2.2a1.5,1.5 0 0 1 -1.5,1.5h-2.2a1.5,1.5 0 0 1 -1.5,-1.5v-2.2a1.5,1.5 0 0 1 1.5,-1.5z"/>
+    <path android:fillColor="#99FFFFFF" android:pathData="M10.9,16.6h2.2a1.5,1.5 0 0 1 1.5,1.5v2.2a1.5,1.5 0 0 1 -1.5,1.5h-2.2a1.5,1.5 0 0 1 -1.5,-1.5v-2.2a1.5,1.5 0 0 1 1.5,-1.5z"/>
+    <path android:fillColor="#99FFFFFF" android:pathData="M18.1,16.6h2.2a1.5,1.5 0 0 1 1.5,1.5v2.2a1.5,1.5 0 0 1 -1.5,1.5h-2.2a1.5,1.5 0 0 1 -1.5,-1.5v-2.2a1.5,1.5 0 0 1 1.5,-1.5z"/>
+    <path android:fillColor="#FFFFFFFF" android:fillType="evenOdd" android:pathData="M10.4,7.8h3.2a2.6,2.6 0 0 1 2.6,2.6v3.2a2.6,2.6 0 0 1 -2.6,2.6h-3.2a2.6,2.6 0 0 1 -2.6,-2.6v-3.2a2.6,2.6 0 0 1 2.6,-2.6zM10.33,11.65L11.41,12.73L13.89,10.05L14.96,11.04L11.97,14.27L10.92,14.29L9.31,12.67z"/>
+</vector>

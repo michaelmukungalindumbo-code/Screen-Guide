@@ -1,0 +1,3 @@
+<resources>
+    <string name="service_desc">TapThere lets someone you trust show you where to tap. While they are helping you, it reads the words on your screen and sends them to that helper, and pictures of your screen if you choose that. When nobody is helping you, nothing is sent. It never taps or types for you. Never passwords, and never banking or mobile money screens.</string>
+</resources>

@@ -1,0 +1,3 @@
+<resources>
+    <string name="service_desc">ScreenGuide reads the text on your screen only to show you where to tap. It never taps for you. If you agree to the Smart guide, it sends the words on your screen to an AI service while you follow a guide, and for which-app questions the names of your apps. If you also agree, it sends a picture of your screen when you tap the question-mark button. Never passwords, and never from banking or mobile money screens.</string>
+</resources>

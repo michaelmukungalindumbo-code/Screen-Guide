@@ -1,0 +1,20 @@
+<!-- v0.168 (the owner, 26 Dec, picked number 7, "The right one"): a screen full of things, and the one to tap is lit -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="48dp" android:height="48dp" android:viewportWidth="76" android:viewportHeight="76">
+    <group android:translateX="-16" android:translateY="-16">
+    <path android:pathData="M35.0,18.0h38.0a17,17 0 0 1 17,17v38.0a17,17 0 0 1 -17,17h-38.0a17,17 0 0 1 -17,-17v-38.0a17,17 0 0 1 17,-17z"><aapt:attr name="android:fillColor"><gradient android:type="linear" android:startX="18" android:startY="18" android:endX="54" android:endY="90"><item android:offset="0" android:color="#FF1F7F57"/><item android:offset="1" android:color="#FF0B3524"/></gradient></aapt:attr></path>
+    <path android:fillColor="#4DFFFFFF" android:pathData="M34.3,30.3h5.4a4,4 0 0 1 4,4v5.4a4,4 0 0 1 -4,4h-5.4a4,4 0 0 1 -4,-4v-5.4a4,4 0 0 1 4,-4z"/>
+    <path android:fillColor="#33FFFFFF" android:pathData="M51.3,30.3h5.4a4,4 0 0 1 4,4v5.4a4,4 0 0 1 -4,4h-5.4a4,4 0 0 1 -4,-4v-5.4a4,4 0 0 1 4,-4z"/>
+    <path android:fillColor="#4DFFFFFF" android:pathData="M68.3,30.3h5.4a4,4 0 0 1 4,4v5.4a4,4 0 0 1 -4,4h-5.4a4,4 0 0 1 -4,-4v-5.4a4,4 0 0 1 4,-4z"/>
+    <path android:fillColor="#33FFFFFF" android:pathData="M34.3,47.3h5.4a4,4 0 0 1 4,4v5.4a4,4 0 0 1 -4,4h-5.4a4,4 0 0 1 -4,-4v-5.4a4,4 0 0 1 4,-4z"/>
+    <path android:fillColor="#33FFFFFF" android:pathData="M68.3,47.3h5.4a4,4 0 0 1 4,4v5.4a4,4 0 0 1 -4,4h-5.4a4,4 0 0 1 -4,-4v-5.4a4,4 0 0 1 4,-4z"/>
+    <path android:fillColor="#4DFFFFFF" android:pathData="M34.3,64.3h5.4a4,4 0 0 1 4,4v5.4a4,4 0 0 1 -4,4h-5.4a4,4 0 0 1 -4,-4v-5.4a4,4 0 0 1 4,-4z"/>
+    <path android:fillColor="#33FFFFFF" android:pathData="M51.3,64.3h5.4a4,4 0 0 1 4,4v5.4a4,4 0 0 1 -4,4h-5.4a4,4 0 0 1 -4,-4v-5.4a4,4 0 0 1 4,-4z"/>
+    <path android:fillColor="#4DFFFFFF" android:pathData="M68.3,64.3h5.4a4,4 0 0 1 4,4v5.4a4,4 0 0 1 -4,4h-5.4a4,4 0 0 1 -4,-4v-5.4a4,4 0 0 1 4,-4z"/>
+    <path android:pathData="M54,27a27,27 0 1,1 0,54a27,27 0 1,1 0,-54z"><aapt:attr name="android:fillColor"><gradient android:type="radial" android:centerX="54" android:centerY="54" android:gradientRadius="27"><item android:offset="0" android:color="#F2FFD877"/><item android:offset="0.45" android:color="#73F6B23C"/><item android:offset="1" android:color="#00F6B23C"/></gradient></aapt:attr></path>
+    <path android:fillColor="#26000000" android:pathData="M50.0,45.0h8.0a6.8,6.8 0 0 1 6.8,6.8v8.0a6.8,6.8 0 0 1 -6.8,6.8h-8.0a6.8,6.8 0 0 1 -6.8,-6.8v-8.0a6.8,6.8 0 0 1 6.8,-6.8z"/>
+    <path android:fillColor="#1F000000" android:pathData="M50.0,44.6h8.0a6.4,6.4 0 0 1 6.4,6.4v8.0a6.4,6.4 0 0 1 -6.4,6.4h-8.0a6.4,6.4 0 0 1 -6.4,-6.4v-8.0a6.4,6.4 0 0 1 6.4,-6.4z"/>
+    <path android:pathData="M50.0,43.6h8.0a6.4,6.4 0 0 1 6.4,6.4v8.0a6.4,6.4 0 0 1 -6.4,6.4h-8.0a6.4,6.4 0 0 1 -6.4,-6.4v-8.0a6.4,6.4 0 0 1 6.4,-6.4z"><aapt:attr name="android:fillColor"><gradient android:type="radial" android:centerX="51.5" android:centerY="49.8" android:gradientRadius="17"><item android:offset="0" android:color="#FFFFE08E"/><item android:offset="0.55" android:color="#FFF6B23C"/><item android:offset="1" android:color="#FFDE8A17"/></gradient></aapt:attr></path>
+    <path android:fillColor="#00000000" android:strokeColor="#FFFFFF" android:strokeWidth="3.6" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M48.6,54.4L52.6,58.4L60,50.4"/>
+    </group>
+</vector>

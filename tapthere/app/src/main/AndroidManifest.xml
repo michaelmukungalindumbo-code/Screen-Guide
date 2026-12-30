@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE"/>
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Only to record a real voice for the steps (Customize, Record a real voice); asked for when first used -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+    <!-- v0.94: "Your answer is ready" when ScreenGuide is not on the screen; Android 13+ asks the person once -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <!-- v0.102: ScreenGuide updates itself the way an app store does, so it stays switched on (Updater.kt). The person allows
+         it once ("Allow from this source") and taps Update each time. Must be removed for Google Play (Play updates apps). -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
+    <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION"/>
+    <!-- v0.178: only for "Show my screen" in live help, on phones older than Android 11 (ScreenShare.kt): the phone asks each time -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION"/>
+    <queries>
+        <intent><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent><intent><action android:name="android.intent.action.TTS_SERVICE"/></intent><intent><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.HOME"/></intent>
+        <!-- v0.86: apps that can be turned off (KnownApps), so ScreenGuide can tell "turned off" from "not on this phone" -->
+        <package android:name="com.google.android.apps.docs"/>
+        <package android:name="com.google.android.youtube"/>
+        <package android:name="com.android.chrome"/>
+        <package android:name="com.google.android.gm"/>
+        <package android:name="com.google.android.apps.maps"/>
+        <package android:name="com.google.android.apps.photos"/>
+        <package android:name="com.google.android.apps.tachyon"/>
+        <package android:name="com.google.android.googlequicksearchbox"/>
+        <package android:name="com.google.android.apps.bard"/>
+        <package android:name="com.google.android.calendar"/>
+        <package android:name="com.google.android.apps.docs.editors.docs"/>
+        <package android:name="com.google.android.apps.docs.editors.sheets"/>
+        <package android:name="com.google.android.apps.nbu.files"/>
+        <package android:name="com.google.android.apps.messaging"/>
+        <package android:name="com.google.android.apps.youtube.music"/>
+        <package android:name="com.google.android.keep"/>
+        <package android:name="com.facebook.katana"/>
+        <package android:name="com.facebook.orca"/>
+        <package android:name="com.instagram.android"/>
+    </queries>
+    <application android:label="ScreenGuide" android:icon="@drawable/ic_launcher" android:roundIcon="@drawable/ic_launcher" android:theme="@style/SG">
+        <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask" android:windowSoftInputMode="adjustResize|stateHidden"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+            <!-- A shared guide's "Open in ScreenGuide" button: screenguide://g/K7M2QX -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="screenguide" android:host="g"/>
+            </intent-filter>
+        </activity>
+        <activity android:name=".HelpActivity" android:exported="false"
+            android:theme="@android:style/Theme.Material.Light.Dialog.NoActionBar"
+            android:windowSoftInputMode="adjustResize|stateVisible" android:excludeFromRecents="true" android:taskAffinity=""/>
+        <activity android:name=".AnswerActivity" android:exported="false" android:launchMode="singleTop"
+            android:theme="@android:style/Theme.Material.Light.Dialog.NoActionBar"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|uiMode"
+            android:excludeFromRecents="true" android:taskAffinity=""/>
+        <activity android:name=".ProgressActivity" android:exported="false"/>
+        <activity android:name=".TestActivity" android:exported="false" android:windowSoftInputMode="adjustResize|stateHidden"/>
+        <activity android:name=".ChangeActivity" android:exported="false"
+            android:theme="@android:style/Theme.Material.Light.Dialog.NoActionBar"
+            android:windowSoftInputMode="adjustResize|stateVisible" android:excludeFromRecents="true" android:taskAffinity=""/>
+        <activity android:name=".WatchActivity" android:exported="false"
+            android:theme="@android:style/Theme.Material.Light.Dialog.NoActionBar"
+            android:excludeFromRecents="true" android:taskAffinity=""/>
+        <!-- v0.90: Google's rewarded ads. This is Google's TEST app id (test ads only), until the owner's AdMob app is ready.
+             Google's library starts only when the person taps "Watch ad" (Ads.kt), not when ScreenGuide opens. -->
+        <meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="ca-app-pub-3940256099942544~3347511713"/>
+        <meta-data android:name="com.google.android.gms.ads.DELAY_APP_MEASUREMENT_INIT" android:value="true"/>
+        <meta-data android:name="com.google.android.gms.ads.flag.OPTIMIZE_INITIALIZATION" android:value="true"/>
+        <meta-data android:name="com.google.android.gms.ads.flag.OPTIMIZE_AD_LOADING" android:value="true"/>
+        <receiver android:name=".UpdateReceiver" android:exported="false"/>
+        <!-- v0.112: the Read button's switch in the phone's pull-down panel (ReadTile.kt). Only the phone itself may bind it. -->
+        <service android:name=".ReadTile" android:exported="true" android:label="Read button" android:icon="@drawable/ic_read"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE"/></intent-filter>
+        </service>
+        <service android:name=".ShareService" android:exported="false" android:foregroundServiceType="mediaProjection"/>
+        <service android:name=".GuideService" android:exported="false" android:label="ScreenGuide"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter><action android:name="android.accessibilityservice.AccessibilityService"/></intent-filter>
+            <meta-data android:name="android.accessibilityservice" android:resource="@xml/accessibility_config"/>
+        </service>
+    </application>
+</manifest>

@@ -1,0 +1,54 @@
+package zm.screenguide
+
+import java.io.File
+import org.junit.Assert.*
+import org.junit.Test
+
+// v0.171, the owner's recording of "Get help from someone" (28 Dec): "Are you sure the feature in this recording is polished?"
+class LiveLookTest {
+    private fun i(n: String, l: Int, t: Int, r: Int, b: Int, box: Boolean = false) = LiveLook.Item(n, l, t, r, b, box)
+    private val now = listOf(i("Home", 0, 40, 60, 90), i("(typed)", 70, 40, 250, 90, true), i("Send", 260, 40, 310, 90), i("Send", 260, 600, 310, 640), i("Call 0977123456", 0, 200, 320, 260))
+
+    @Test fun theSameThingEvenWhenItMoved() {
+        assertEquals(3, LiveLook.pick(now, "Send", 255, 560, 310, 600)); assertEquals(2, LiveLook.pick(now, "Send", 255, 60, 310, 110))   // two with that name: the nearest
+        assertEquals(4, LiveLook.pick(now, "Call \u2022\u2022\u2022\u2022", 0, 210, 320, 270))                                        // the helper sees no long numbers
+        assertEquals(-1, LiveLook.pick(now, "Upload", 0, 0, 50, 50)); assertEquals(-1, LiveLook.pick(emptyList(), "Send", 0, 0, 1, 1))
+        assertEquals(1, LiveLook.pick(now, "(typed)", 72, 42, 250, 90)); assertEquals(-1, LiveLook.pick(now, "(typed)", 72, 400, 250, 450))   // a box with no name: only in its place
+        assertEquals(1, LiveLook.pick(now, "", 70, 40, 250, 90))
+    }
+    // GitHub's phone: they tapped "Display", and the ring went to the title "Display" of the page that opened
+    @Test fun theTitleOfTheNextPageIsNotTheButton() {
+        val page = listOf(LiveLook.Item("Back", 0, 24, 56, 80), LiveLook.Item("Display", 72, 38, 136, 66, false, false), LiveLook.Item("Dark theme", 240, 153, 320, 242))
+        assertEquals(1, LiveLook.pick(page, "Display", 60, 300, 260, 340)); assertEquals(-1, LiveLook.pick(page, "Display", 60, 300, 260, 340, true)); assertEquals(1, LiveLook.pick(page, "Display", 60, 30, 136, 70, false))
+        assertTrue(LiveLook.tapped("Display", listOf("Display", "Wallpaper, sleep, font size"), false)); assertTrue(LiveLook.tapped("(typed)", emptyList(), true)); assertFalse(LiveLook.tapped("Display", listOf("Battery"), false)); assertFalse(LiveLook.tapped("", listOf(""), false))
+    }
+    @Test fun theButtonsAreNotInTheWayWhileTheySendTheLink() {
+        assertFalse(LiveLook.side(false, false, 3000)); assertTrue(LiveLook.side(false, false, 21000)); assertTrue("the helper is here: Stop is there at once", LiveLook.side(false, true, 1000))
+        assertFalse("ScreenGuide's own page has its own Stop", LiveLook.side(true, true, 60000))
+    }
+    @Test fun wordsAPersonUnderstands() {
+        assertEquals("Tap the box where you type.", LiveLook.say("(typed)", true, true, "en"))           // it said: Tap “(typed)”.
+        assertEquals("Tap \u201CDisplay\u201D.", LiveLook.say("Display", false, true, "en")); assertEquals("Dinani \u201CDisplay\u201D.", LiveLook.say("Display", false, true, "ny")); assertEquals("Kandeni apa.", LiveLook.say("", true, true, "bem"))
+        assertEquals("Tap here.", LiveLook.say("switch", false, true, "en"))
+        assertTrue(LiveLook.say("Display", false, false, "en").startsWith("Look for \u201CDisplay\u201D.")); assertTrue(LiveLook.say("", false, false, "en").contains("point again"))
+        // v0.176: both say what to do next
+        assertTrue(LiveLook.JOINED.contains("Open the app you need help with")); assertTrue(LiveLook.JOINED_HERE.contains("open the app you need help with"))
+        for (t in listOf(LiveLook.OWN, LiveLook.JOINED, LiveLook.JOINED_HERE, LiveLook.NOBODY)) { assertFalse(t.contains("\u2014")); assertTrue(t.length < 140) }
+    }
+    @Test fun theLinkOpenedOnTheSamePhone() {
+        assertTrue(LiveLook.ownPage(listOf("Open the home page", "Help on their phone (ScreenGuide)")))
+        assertTrue(LiveLook.ownPage(listOf("Help on their phone", "This is their screen, drawn as boxes with words. Tap the green box they should tap")))
+        assertFalse(LiveLook.ownPage(listOf("Help on their phone (ScreenGuide)".lowercase()))); assertFalse(LiveLook.ownPage(listOf("Help", "Messages")))
+        assertFalse("the message in a chat is not the page", LiveLook.ownPage(listOf("Please help me with my phone. Open this link on your phone")))
+    }
+    @Test fun theWiring() {
+        fun src(n: String) = listOf("src/main/java/zm/screenguide/$n", "app/src/main/java/zm/screenguide/$n").map { File(it) }.first { it.exists() }.readText()
+        val g = src("GuideService.kt"); val live = g.substringAfter("// ---- Live help: someone the person trusts").substringBefore("// ---- A card over any app")
+        assertTrue("nothing is sent before somebody opened the link", live.contains("val send = if (Live.helper && text != null"))
+        assertTrue(live.contains("\"Stop live help\"")); assertFalse("no bar over the top of the app", g.contains("liveBar"))
+        assertTrue(live.contains("if (pkg == packageName || sensitive(pkg, nodes)) return JSONObject().put(\"private\", true)"))   // as before
+        assertTrue("never what they typed", live.contains("hint.ifEmpty { if (t.isEmpty()) \"\" else LiveLook.TYPED }"))
+        val m = src("MainActivity.kt").substringAfter("private fun startLive()").substringBefore("private fun liveIsOn()")
+        assertTrue(m.contains("panel(\"Get help from someone\")") && m.contains("\"Try again\"")); assertFalse(m.contains("AlertDialog"))
+    }
+}

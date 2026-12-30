@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- v0.111: the Google Play version. Play updates apps itself and does not allow an app to update itself, so ScreenGuide's
+     own updater (Updater.kt) is switched off here and its two permissions and its receiver are taken out of the app. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" tools:node="remove"/>
+    <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" tools:node="remove"/>
+    <application>
+        <receiver android:name=".UpdateReceiver" tools:node="remove"/>
+    </application>
+</manifest>

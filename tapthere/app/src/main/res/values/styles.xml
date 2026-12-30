@@ -1,0 +1,40 @@
+<resources>
+    <!-- Light by default (easier to read in sunlight). Status bar matches the page instead of a black strip. -->
+    <style name="SG" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:colorAccent">#145A3D</item>
+        <item name="android:colorPrimary">#FAF6EF</item>
+        <item name="android:colorPrimaryDark">#FAF6EF</item>
+        <item name="android:statusBarColor">#FAF6EF</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:navigationBarColor">#000000</item>
+        <item name="android:windowBackground">@color/sg_paper</item>
+    </style>
+    <!-- v0.181: the small windows (a question, a note), in light and in dark -->
+    <style name="DlgBtn" parent="@android:style/Widget.Material.Button.Borderless.Colored">
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:minHeight">48dp</item>
+    </style>
+    <style name="DlgTitle" parent="@android:style/TextAppearance.Material.DialogWindowTitle">
+        <item name="android:textSize">21sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:maxLines">3</item>
+        <item name="android:singleLine">false</item>
+    </style>
+    <style name="DlgTitleBar"><item name="android:textAppearance">@style/DlgTitle</item><item name="android:maxLines">3</item></style>
+    <style name="DlgLight" parent="@android:style/Theme.Material.Light.Dialog.Alert">
+        <item name="android:colorAccent">#145A3D</item>
+        <item name="android:windowBackground">@drawable/dlg_light</item>
+        <item name="android:textColorPrimary">#1F1A14</item>
+        <item name="android:windowTitleStyle">@style/DlgTitleBar</item>
+        <item name="android:buttonBarButtonStyle">@style/DlgBtn</item>
+    </style>
+    <style name="DlgDark" parent="@android:style/Theme.Material.Dialog.Alert">
+        <item name="android:colorAccent">#18C3DA</item>
+        <item name="android:windowBackground">@drawable/dlg_dark</item>
+        <item name="android:textColorPrimary">#F2F4F5</item>
+        <item name="android:windowTitleStyle">@style/DlgTitleBar</item>
+        <item name="android:buttonBarButtonStyle">@style/DlgBtn</item>
+    </style>
+</resources>
