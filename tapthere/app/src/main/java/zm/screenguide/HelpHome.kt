@@ -261,19 +261,19 @@ class HelpHome : Activity() {
         col.addView(head("Waiting for ${name ?: "your helper"}", "Did you send the link? Nothing is shown until ${name ?: "your helper"} opens it."))
         col.addView(space())
         col.addView(FrameLayout(this).apply {
-            val s = minOf(dp(210), resources.displayMetrics.heightPixels * 21 / 100); layoutParams = LinearLayout.LayoutParams(s, s).apply { gravity = Gravity.CENTER_HORIZONTAL }
+            val s = minOf(dp(210), resources.displayMetrics.heightPixels * 30 / 100); layoutParams = LinearLayout.LayoutParams(s, s).apply { gravity = Gravity.CENTER_HORIZONTAL }
             addView(Pulse(context, amber, 3), FrameLayout.LayoutParams(MATCH, MATCH)); val f = minOf(dp(80), s * 58 / 100)
             addView(if (o != null) face(o, (f / resources.displayMetrics.density).toInt()) else IconView(context, "people", onAmber).apply { setPadding(f / 4, f / 4, f / 4, f / 4); background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(amber) } }, FrameLayout.LayoutParams(f, f, Gravity.CENTER))
         })
-        col.addView(space()); col.addView(ways(o)); col.addView(stop())
+        col.addView(space()); col.addView(plate(row("share", "Send it again, or another way") { Helpers.choosing = true; again() })); col.addView(stop())
     }
     // Every way there is, always in the same places. under: what helps them to choose.
     private fun ways(o: Helpers.One?): View {
-        fun one(way: String, icon: String, t: String, under: String? = null) = row(icon, t, if (wanted == way) "One moment\u2026" else under ?: if (Helpers.choosing && o != null && o.last == way) "Last time" else null) { pick(way) }
+        fun one(way: String, icon: String, t: String, under: String? = null) = row(icon, t, if (wanted == way) "One moment\u2026" else under ?: if (o != null && o.last == way) "Last time" else null) { pick(way) }
         val l = ArrayList<View>()
         if (chats().isNotEmpty()) l.add(one(Helpers.WHATSAPP, "chat", "WhatsApp"))
         l.add(one(Helpers.SMS, "phone", "SMS", if (flight()) "Flight mode is on: it may not go" else null))
-        l.add(one(Helpers.APP, "share", "Another app", if (Helpers.choosing && o?.last == Helpers.APP) null else "Bluetooth, email and more"))
+        l.add(one(Helpers.APP, "share", "Another app", if (o?.last == Helpers.APP) null else "Bluetooth, email and more"))
         l.add(one(Helpers.COPY, "copy", "Copy the link"))
         return plate(*l.toTypedArray())
     }
