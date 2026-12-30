@@ -115,6 +115,8 @@ ScreenGuide has the same faults in `LiveLook.kt`, `GuideService.kt`, `Guides.kt`
 
 **0.4** (30 December): the new name, Ngeya, and nothing else. `HelpAppTest.oneNameEverywhere` guards that the manifest and `App.name` say the same word and that the old name is in no words of the app. It passed all its unit and phone tests: https://github.com/michaelmukungalindumbo-code/Screen-Guide/actions/runs/52714244953/artifacts/18225267211 (sent to him on 30 December; it has all of 0.2 and 0.3).
 
+**0.5** (his recording of 0.4, 30 December): his helper has no WhatsApp, and Ask opened WhatsApp by itself every time. Only WhatsApp knows who has it, and Ngeya may not read the contacts, so now the page asks the first time ("Does ... have WhatsApp?": yes, no, copy the link) and nothing opens by itself. After that the way that worked is used at once: an SMS always, WhatsApp only when that helper has come from there (`Helpers.way`, `HelpHome.waiting`). "Has not helped you yet" is gone (his words: "It's not necessary"). Only Ngeya's own files changed. All unit and phone tests passed: https://github.com/michaelmukungalindumbo-code/Screen-Guide/actions/runs/52720965393/artifacts/18227988008 (sent to him on 30 December). In one earlier run `typingToTheHelper` failed because the robot held the phone for the same 5 seconds the test waits; it passed unchanged the next time.
+
 **Released:** server 1.28.9, pull request 75 in `Screen-Guide-Server`, on 30 December, when the owner wrote "Release pull request 75". The helper's page says Ngeya for Ngeya 0.4 (an older TapThere still gets ScreenGuide's name), and `/live/privacy` was seen live.
 
 **Waiting for the owner**, released from the ScreenGuide chat:
@@ -123,7 +125,7 @@ ScreenGuide has the same faults in `LiveLook.kt`, `GuideService.kt`, `Guides.kt`
 Check whether they are merged before you say anything about them.
 
 **Not tested yet with real people:**
-- ⬜ 0.4 on his phone: Type opens the keyboard at once; a tap on the voice card plays it again
+- ⬜ 0.5 on his phone: Ask puts the question, No opens the SMS with the link in it, and the next Ask opens the SMS at once; Type opens the keyboard at once; a tap on the voice card plays it again
 - ⬜ Send as SMS, no false card in the chat, "Tap ..." goes after the tap, the side buttons come back at once
 - ⬜ After Stop, the helper is in the list with "Helped you today"
 - ⬜ WhatsApp opens with the link for a contact who has it
