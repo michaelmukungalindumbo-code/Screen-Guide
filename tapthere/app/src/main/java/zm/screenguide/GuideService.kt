@@ -1130,12 +1130,15 @@ class GuideService : AccessibilityService(), TextToSpeech.OnInitListener {
         val c = android.graphics.Canvas(s); parts.forEach { c.drawBitmap(app, it, it, null) }; return true
     }
     // One place to paint over: its words, or all of it
-    private fun livePaint(c: android.graphics.Canvas, s: Bitmap, r: Rect, over: List<Rect>?, f: Float, p: android.graphics.Paint) {
+    private fun livePaint(c: android.graphics.Canvas, s: Bitmap, r: Rect, over: List<Rect>?, own: List<Rect>, f: Float, p: android.graphics.Paint) {
         val at = Rect((r.left * f).toInt(), (r.top * f).toInt(), (r.right * f).toInt() + 1, (r.bottom * f).toInt() + 1)
         if (over != null && at.intersect(0, 0, s.width, s.height)) {
             val px = IntArray(at.width() * at.height()); s.getPixels(px, 0, at.width(), at.left, at.top, at.width(), at.height())
-            val pieces = LiveShot.ink(px, at.width(), over.map { intArrayOf((it.left * f).toInt() - at.left, (it.top * f).toInt() - at.top, (it.right * f).toInt() + 1 - at.left, (it.bottom * f).toInt() + 1 - at.top) })
-            if (pieces != null) { pieces.forEach { c.drawRoundRect(at.left + it[0] - 2f, at.top + it[1] - 2f, at.left + it[2] + 2f, at.top + it[3] + 2f, 5f, 5f, p) }; return }
+            fun here(it: Rect, more: Int = 0) = intArrayOf((it.left * f).toInt() - at.left - more, (it.top * f).toInt() - at.top - more, (it.right * f).toInt() + 1 - at.left + more, (it.bottom * f).toInt() + 1 - at.top + more)
+            val ours = own.map { here(it, (12 * resources.displayMetrics.density * f).toInt()) }; val ink = LiveShot.ink(px, at.width(), over.map { here(it) }, ours)   // with the shadow round ours
+            if (ink != null) {
+                val plain = android.graphics.Paint().apply { color = ink.back or (0xFF shl 24) }; c.save(); c.clipRect(at); ours.forEach { c.drawRect(at.left + it[0].toFloat(), at.top + it[1].toFloat(), at.left + it[2].toFloat(), at.top + it[3].toFloat(), plain) }; c.restore()
+                ink.pieces.forEach { c.drawRoundRect(at.left + it[0] - 2f, at.top + it[1] - 2f, at.left + it[2] + 2f, at.top + it[3] + 2f, 5f, 5f, p) }; return }
         }
         c.drawRoundRect(r.left * f - 1, r.top * f - 1, r.right * f + 1, r.bottom * f + 1, 6f, 6f, p)
     }
@@ -1149,7 +1152,7 @@ class GuideService : AccessibilityService(), TextToSpeech.OnInitListener {
         val (sw, sh) = liveSize(); val was = if (ours == liveOurs && !words) liveThumb else null
         fun onScreen(vs: List<View?>) = vs.filterNotNull().filter { it.isShown && it.width > 0 }.map { v -> val at = IntArray(2); v.getLocationOnScreen(at); Rect(at[0], at[1], at[0] + v.width, at[1] + v.height) }
         val mine = onScreen(listOf(labelBox, controls, dbg, ring, swipe)).map { intArrayOf(it.left * LiveShot.TW / sw - 1, it.top * LiveShot.TH / sh - 1, it.right * LiveShot.TW / sw + 1, it.bottom * LiveShot.TH / sh + 1) }
-        val own = onScreen(listOf(labelBox, controls)); val ourAll = if (Live.ringThere) onScreen(listOf(labelBox, controls, dbg, ring, swipe, infoCard)) else null; val ringAt = Guides.onRing?.let { Rect(it) }
+        val own = onScreen(listOf(labelBox, controls, infoCard)); val ourAll = if (Live.ringThere) onScreen(listOf(labelBox, controls, dbg, ring, swipe, infoCard)) else null; val ringAt = Guides.onRing?.let { Rect(it) }
         val key = Live.key; val last = Live.lastPoint; val iid = Server.installId(this); val hid = liveHid; val base = liveBase; val stuck = liveStuck; val wasLoose = liveLoose; var nowLoose: Set<Rect>? = null
         Thread {
             var pic = ""; var thumb: IntArray? = null; var hidden = false; var same = false; var fresh = snap; var newBase: Bitmap? = null; var newStuck: List<Pair<Rect, IntArray>>? = null; var clean = false
@@ -1174,7 +1177,7 @@ class GuideService : AccessibilityService(), TextToSpeech.OnInitListener {
                     if (before.full) newStuck = still + before.rects.take(60).mapNotNull { r -> patch(s, r, f)?.let { r to it } }
                     val out = s.copy(Bitmap.Config.ARGB_8888, true)
                     val c = android.graphics.Canvas(out); val p = android.graphics.Paint().apply { color = 0xFF3A4A4F.toInt() }
-                    for (r in before.rects + still.map { it.first }) livePaint(c, s, r, if (r in before.loose) before.loose[r] else if (r in wasLoose) emptyList() else null, f, p)
+                    for (r in before.rects + still.map { it.first }) livePaint(c, s, r, if (r in before.loose) before.loose[r] else if (r in wasLoose) emptyList() else null, if (clean) emptyList() else own, f, p)
                     val show = if (before.full) out else liveCompose(out, base, before.front, ringAt, f)
                     if (before.full) newBase = out.copy(Bitmap.Config.ARGB_8888, false)   // without our own card, which may be gone or elsewhere by then
                     if (!clean) liveOwnParts(android.graphics.Canvas(show), s, own, f)

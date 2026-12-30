@@ -32,9 +32,11 @@ object LiveShot {
     // Ngeya 0.7 (the owner, 30 Dec, two pictures of what the helper sees: "It's not polished"): a file's row in Google Drive only has a name for screen readers. With a long number in it the
     // whole row was painted over, and with it the "+" and the open menu that lay on it: the helper did not see what to tap. Where the words are, the picture itself says: all that is not
     // the plain background of that place is painted over, so nothing that can be read is left. px: its colours, w wide. maybe: other buttons that lie over it, drawn after it, with their
-    // own names (l, t, r, b): they stay to be seen when they have a colour of their own. null: there is no plain background: all of it is painted over.
+    // own names (l, t, r, b): they stay to be seen when they have a colour of their own. ours: our own card and buttons, which are put on again afterwards; what is under them is not known, so
+    // there it gets the plain background. null: there is no plain background: all of it is painted over.
+    class Ink(val back: Int, val pieces: List<IntArray>)
     const val CELL = 4
-    fun ink(px: IntArray, w: Int, maybe: List<IntArray> = emptyList()): List<IntArray>? {
+    fun ink(px: IntArray, w: Int, maybe: List<IntArray> = emptyList(), ours: List<IntArray> = emptyList()): Ink? {
         if (w < CELL || px.size < w * CELL) return null
         val h = px.size / w; val all = w * h
         fun far(a: Int, b: Int) = maxOf(Math.abs((a shr 16 and 255) - (b shr 16 and 255)), Math.abs((a shr 8 and 255) - (b shr 8 and 255)), Math.abs((a and 255) - (b and 255)))
@@ -48,12 +50,13 @@ object LiveShot {
             var near = 0; for (q in 0 until n) if (far(c[q], best) <= PLAIN) near++
             return intArrayOf(best, near * 100 / n, n * step * step)
         }
-        val on = maybe.map { intArrayOf(it[0].coerceIn(0, w), it[1].coerceIn(0, h), it[2].coerceIn(0, w), it[3].coerceIn(0, h)) }.filter { it[2] > it[0] && it[3] > it[1] }
+        fun within(l: List<IntArray>) = l.map { intArrayOf(it[0].coerceIn(0, w), it[1].coerceIn(0, h), it[2].coerceIn(0, w), it[3].coerceIn(0, h)) }.filter { it[2] > it[0] && it[3] > it[1] }
+        val on = within(maybe); val own = within(ours)
         fun mark(b: BooleanArray, r: IntArray) { for (y in r[1] until r[3]) b.fill(true, y * w + r[0], y * w + r[2]) }
-        val under = if (on.isEmpty()) null else BooleanArray(all).also { b -> on.forEach { mark(b, it) } }
+        val under = if (on.isEmpty() && own.isEmpty()) null else BooleanArray(all).also { b -> (on + own).forEach { mark(b, it) } }
         val ground = most(0, 0, w, h, under) ?: return null
         if (ground[2] < all * 0.15 || ground[1] < 45) return null
-        val back = ground[0]; val over = BooleanArray(all)
+        val back = ground[0]; val over = BooleanArray(all); own.forEach { mark(over, it) }
         for (r in on) most(r[0], r[1], r[2], r[3], null)?.let { if (it[1] >= 40 && far(it[0], back) > 16) mark(over, r) }
         val gw = (w + CELL - 1) / CELL; val gh = (h + CELL - 1) / CELL; val cell = BooleanArray(gw * gh)
         for (i in 0 until all) if (!over[i] && far(px[i], back) > PLAIN) cell[i / w / CELL * gw + i % w / CELL] = true
@@ -71,7 +74,7 @@ object LiveShot {
             }
             y = e
         }
-        return if (out.size > 40) null else out
+        return if (out.size > 40) null else Ink(back, out)
     }
     private const val PLAIN = 6   // so near the background that nobody can read it, also on a page that is darker behind a menu
     // Is it the same place, seen in two ways? The edge round our own buttons, in the picture of the whole screen and in the picture of the app alone (grey)
