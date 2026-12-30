@@ -104,6 +104,8 @@ The ScreenGuide chat works on the zips on `main`; this chat works on `tapthere/`
 | The side buttons came back 4 seconds after the answer panel | most likely Android's late `onStop` (not seen on GitHub's phone) | `AnswerActivity.onPause` when it is closing |
 | "Watchin" | larger letters | `GuideLook.sideButton` makes the word fit |
 
+0.2 passed all its unit and phone tests: https://github.com/michaelmukungalindumbo-code/Screen-Guide/actions/runs/52697365874/artifacts/18218737727 (sent to the owner on 30 December).
+
 ScreenGuide has the same faults in `LiveLook.kt`, `GuideService.kt`, `Guides.kt` (`Live`), `GuideLook.kt`, `AnswerActivity.kt` and `LiveVoice.kt`: its chat should take them over from here (commits of 30 December, "TapThere 0.2").
 
 **Waiting for the owner**, released from the ScreenGuide chat:
