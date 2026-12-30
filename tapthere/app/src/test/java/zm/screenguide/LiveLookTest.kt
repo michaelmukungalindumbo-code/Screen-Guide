@@ -41,6 +41,19 @@ class LiveLookTest {
         assertFalse(LiveLook.ownPage(listOf("Help on their phone (ScreenGuide)".lowercase()))); assertFalse(LiveLook.ownPage(listOf("Help", "Messages")))
         assertFalse("the message in a chat is not the page", LiveLook.ownPage(listOf("Please help me with my phone. Open this link on your phone")))
     }
+    // Ngeya 0.6, the first whole task with a helper (30 Dec): the words stayed 7 and 12 seconds after it was done, and "Toggle menu" is written nowhere
+    @Test fun itIsDoneWhenTheScreenSaysSo() {
+        val own = "zm.tapthere"
+        assertTrue("another window, and the new app does not answer yet", LiveLook.left(2, "the.launcher", null, own, over = true)); assertFalse("one look can be wrong", LiveLook.left(1, "the.launcher", null, own, over = true))
+        assertTrue("another page of the same app", LiveLook.left(3, "a.b", "a.b", own, page = true)); assertFalse(LiveLook.left(2, "a.b", "a.b", own, page = true))
+        val files = setOf("Search", "File 1", "File 2", "File 3", "Toggle menu"); val menu = files + setOf("Slides", "Sheets", "Docs", "Scan")
+        assertTrue("the button became smaller, and there is a menu", LiveLook.opened(files, menu, 80, 80, 56, 56)); assertFalse("only new rows", LiveLook.opened(files, menu, 80, 80, 80, 80)); assertFalse("only smaller", LiveLook.opened(files, files, 80, 80, 56, 56))
+        assertTrue(LiveLook.otherPage(files, setOf("Close", "Take a picture"))); assertFalse("most are still there", LiveLook.otherPage(files, menu)); assertFalse("still opening", LiveLook.otherPage(files, emptySet())); assertFalse("too few to know", LiveLook.otherPage(setOf("OK"), setOf("Close")))
+    }
+    @Test fun aNameNobodySees() {
+        assertEquals("Tap here.", LiveLook.say("Toggle menu", false, true, "en", icon = true)); assertEquals("Dinani apa.", LiveLook.say("Toggle menu", false, true, "ny", icon = true)); assertEquals("Tap \u201CToggle menu\u201D.", LiveLook.say("Toggle menu", false, true, "en"))
+        assertEquals("everybody calls it that", "Tap \u201CSearch\u201D.", LiveLook.say("Search", false, true, "en", icon = true)); assertTrue("not on the screen now: the name helps", LiveLook.say("Toggle menu", false, false, "en", icon = true).startsWith("Look for \u201CToggle menu\u201D."))
+    }
     // TapThere 0.2, the first test with a real helper (30 Dec)
     @Test fun theLinkInAChatIsNotThePage() {
         val chat = listOf("Back", "A friend", "Help on their phone (ScreenGuide)", "example.org", "Text message", "Send")   // the chat shows the page's name under the link

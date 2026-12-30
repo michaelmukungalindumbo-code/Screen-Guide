@@ -73,6 +73,9 @@ public class PretendChat extends Activity {
         page("mapdark", new String[] {"i|Back|mapplace"}, new String[] {"r|Your location", "r|Urban Clinic", "r|Drive", "r|Walk"}, new String[] {});
         // v0.176: a contact as Samsung names its buttons, the number spelled out for screen readers (an invented number)
         page("contact", new String[] {"i|Back|chats"}, new String[] {"t|A friend", "i|Voice call, + 1 2 3 4 5 6 7 8 9 0 1 2|calling", "r|Phone + 1 2 3 4 5 6 7 8 9 0 1 2, Double tap to call.|calling", "t|+123 45 6789012", "r|History", "t|Dec 2026", "q|Choose|quick:Choose one:Rename"}, new String[] {});
+        // Ngeya 0.6: files, a "+" that opens a menu on the same page and never reports its tap, a button made of a picture and words, and a page with its buttons low on the screen
+        page("files", new String[] {"e|Search in files"}, new String[] {"r|Report one.pdf", "r|Report two.pdf", "r|Old list.xls", "r|Minutes.doc", "r|Photo of the class.jpg", "r|Exam papers.pdf", "r|Notes.txt"}, new String[] {"r|Home", "r|Starred", "r|Shared"});
+        page("scanner", new String[] {"i|Close"}, new String[] {"t|Put the page in the frame", "t|\u2013", "t|\u2013", "t|\u2013", "t|\u2013", "t|\u2013", "t|\u2013", "r|Take a picture", "r|Auto capture"}, new String[] {"r|Manual"});
         // v0.177: pages that a helper must never see
         page("password", new String[] {"i|Back|chats"}, new String[] {"t|Sign in", "r|Forgot it?", "q|Choose|quick:Choose one:Rename"}, new String[] {"w|Secret word"});
         page("pin", new String[] {"i|Back|chats"}, new String[] {"t|Enter your PIN to go on", "r|OK"}, new String[] {});
@@ -100,7 +103,30 @@ public class PretendChat extends Activity {
         root.addView(row(p[2]));
         if (name.equals("chats")) root.addView(row(TABS));
         setContentView(root);
+        if (name.equals("files")) plus(root);
         if (name.equals("busy")) root.postDelayed(new Runnable() { public void run() { show("delete"); } }, 2500);
+    }
+    // "+" at the bottom right. Tapped: it is smaller, and six buttons are above it. Nothing says that it was tapped.
+    private void plus(LinearLayout page) {
+        final android.widget.FrameLayout over = new android.widget.FrameLayout(this); setContentView(over); over.addView(page);
+        final LinearLayout menu = new LinearLayout(this); menu.setOrientation(LinearLayout.VERTICAL); menu.setGravity(Gravity.END);
+        final TextView b = new TextView(this); b.setText(""); b.setContentDescription("Toggle menu"); b.setBackgroundColor(0xFF0B5D2A); b.setClickable(true);
+        final android.widget.FrameLayout.LayoutParams at = new android.widget.FrameLayout.LayoutParams((int) (80 * dp), (int) (80 * dp), Gravity.END | Gravity.BOTTOM); at.setMargins(0, 0, (int) (12 * dp), (int) (70 * dp)); over.addView(b, at);
+        final android.widget.FrameLayout.LayoutParams up = new android.widget.FrameLayout.LayoutParams(-2, -2, Gravity.END | Gravity.BOTTOM); up.setMargins(0, 0, (int) (12 * dp), (int) (150 * dp));
+        b.setOnTouchListener(new View.OnTouchListener() { public boolean onTouch(View x, MotionEvent e) {
+            if (e.getAction() != MotionEvent.ACTION_UP || menu.getParent() != null) return true;
+            for (String s : new String[] {"Slides", "Sheets", "Docs", "Scan", "Upload", "Folder"}) menu.addView(pill(s));
+            over.addView(menu, up); at.width = at.height = (int) (52 * dp); b.setLayoutParams(at); return true;
+        } });
+    }
+    // A button without a name of its own: a picture (with the name, for screen readers) and the words beside it
+    private View pill(final String words) {
+        LinearLayout l = new LinearLayout(this); l.setGravity(Gravity.CENTER_VERTICAL); l.setPadding((int) (18 * dp), 0, (int) (18 * dp), 0); l.setBackgroundColor(0xFF8FE3A9); l.setClickable(true);
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-2, (int) (44 * dp)); p.setMargins(0, 0, 0, (int) (6 * dp)); l.setLayoutParams(p);
+        TextView i = new TextView(this); i.setContentDescription(words); i.setBackgroundColor(0xFF0B5D2A); l.addView(i, new LinearLayout.LayoutParams((int) (22 * dp), (int) (22 * dp)));
+        TextView t = new TextView(this); t.setText(words); t.setTextSize(17); t.setTextColor(Color.BLACK); t.setPadding((int) (10 * dp), 0, 0, 0); l.addView(t);
+        l.setOnTouchListener(new View.OnTouchListener() { public boolean onTouch(View x, MotionEvent e) { if (e.getAction() == MotionEvent.ACTION_UP) show(words.equals("Scan") ? "scanner" : "wrong"); return true; } });
+        return l;
     }
     private LinearLayout row(String[] items) {
         LinearLayout l = new LinearLayout(this); l.setGravity(Gravity.CENTER_VERTICAL); l.setBackgroundColor(0xFFF2F2F2);

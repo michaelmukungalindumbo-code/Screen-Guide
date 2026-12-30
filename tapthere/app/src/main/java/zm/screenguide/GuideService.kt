@@ -142,6 +142,7 @@ class GuideService : AccessibilityService(), TextToSpeech.OnInitListener {
         Guides.load(this)
         getSharedPreferences("sg", MODE_PRIVATE).registerOnSharedPreferenceChangeListener(prefsListener)
         applyReadBubble()
+        if (App.help) handler.postDelayed({ SwitchOn.back(this) }, 600)   // 0.6: from the switch back to our page
     }
     override fun onInit(s: Int) { ttsReady = s == TextToSpeech.SUCCESS }
     override fun onInterrupt() {}
@@ -821,6 +822,8 @@ class GuideService : AccessibilityService(), TextToSpeech.OnInitListener {
     private var livePoint: JSONObject? = null; private var livePointAt = 0L; private var liveSaid = ""   // what the helper pointed at or wrote
     private var liveOwnSaid = false; private var liveOwnNow = false; private var liveOnBox = false
     private var livePkg: String? = null; private var liveBoxIn = false; private var liveBoxBefore: Boolean? = null   // the app the ring is in; are they typing in the box it is on, and were they before?
+    // 0.6: the window the ring is in; when they last scrolled; the names of the buttons and the size of the one with the ring, when the helper pointed and now; is it a picture without words?
+    private var liveWin = -1; private var liveScrolledAt = 0L; private var liveWas: Set<String>? = null; private var liveNow: Set<String> = emptySet(); private var liveSized: Rect? = null; private var liveOpen = 0; private var liveIcon = false
     private var liveTaps: Boolean? = null   // what the helper meant can be tapped: the title "Display" of the next page is not it
 
     // v0.177: the screen as a picture (LiveShot), when they chose that
@@ -840,7 +843,7 @@ class GuideService : AccessibilityService(), TextToSpeech.OnInitListener {
                 if (LiveLook.tapped(livePoint?.optString("label") ?: "", words, ring != null && at != null && at.contains(lastTarget.centerX(), lastTarget.centerY()))) liveClear() else liveLookSoon(900)
             }
             AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED -> liveLookSoon(700)
-            AccessibilityEvent.TYPE_VIEW_SCROLLED -> { if (ring != null && ringRest == 0L) ringScrolled(e); liveLookSoon(250) }
+            AccessibilityEvent.TYPE_VIEW_SCROLLED -> { liveScrolledAt = System.currentTimeMillis(); if (ring != null && ringRest == 0L) ringScrolled(e); liveLookSoon(250) }
         }
     }
     private fun liveClear() { livePoint = null; trackNode = null; handler.removeCallbacks(liveLook); hideRing(); hideLabel() }
@@ -856,29 +859,73 @@ class GuideService : AccessibilityService(), TextToSpeech.OnInitListener {
             if (Live.answering) { handler.removeCallbacks(this); handler.postDelayed(this, 400); return }   // v0.180: when they have finished answering
             if (System.currentTimeMillis() - livePointAt > (if (p.optInt("voice") > 0 && mp == null) LiveVoice.NOTE_MS else LiveLook.CARD_MS)) { liveClear(); return }
             if (p.has("x")) {
-                val r = liveFind(p)
+                val over = liveOver(); val r = if (over) null else liveFind(p); val still = System.currentTimeMillis() - liveScrolledAt > 3000; val was = liveWas ?: emptySet()
+                val size = liveSized
+                if (r != null && still && size != null && LiveLook.opened(was, liveNow, size.width(), size.height(), r.width(), r.height())) { if (++liveOpen >= 2) { liveClear(); return } } else liveOpen = 0
                 if (r != null && LiveLook.inTheBox(liveBoxIn, liveBoxBefore, p.optString("say"))) { liveClear(); return }
                 if (r != null) { liveGone = 0; livePkg = liveFront() ?: livePkg; ringRest = 0L; handler.removeCallbacks(ringBack); if (ring == null || r != lastTarget || ring?.visibility != View.VISIBLE) show(r); liveShown(p) }
-                else { hideRing(); if (LiveLook.left(++liveGone, livePkg, liveFront(), packageName)) { liveClear(); return } }   // about five seconds, or at once when it opened another app
+                else { hideRing(); if (LiveLook.left(++liveGone, livePkg, if (over) null else liveFront(), packageName, over, still && LiveLook.otherPage(was, liveNow))) { liveClear(); return } }   // about five seconds, or at once when it opened another app
             }
             handler.removeCallbacks(this); handler.postDelayed(this, 400)
         }
     }
     private fun liveFront(): String? = try { rootInActiveWindow?.packageName?.toString() } catch (_: Exception) { null }
+    // Another window is where the ring was. From the phone's own list of windows: an app that is still opening does not answer yet, and asking it holds us up. The pull-down panel and our own pages are not meant.
+    private fun liveOver(): Boolean {
+        if (liveWin < 0) return false
+        val ws = try { windows } catch (_: Exception) { return false }; if (ws.isEmpty()) return false
+        val was = ws.firstOrNull { it.id == liveWin }
+        if (was != null && ws.none { it.id != liveWin && it.type == AccessibilityWindowInfo.TYPE_APPLICATION && it.isActive && it.layer > was.layer }) return false
+        return liveFront().let { it != packageName && it != "com.android.systemui" }
+    }
+    // The words of a button are often only a part of it, and so is its picture. The whole button, when it has no name of its own and nothing else is written in it (0.6: a ring round the small picture in "Scan").
+    private fun liveWhole(n: AccessibilityNodeInfo, own: Rect): Rect {
+        if (n.isClickable || isBox(n) || isSwitchLike(n)) return own
+        val name = LiveLook.clean(liveName(n)); if (name.isEmpty()) return own
+        var c = n.parent
+        repeat(3) {
+            val b = c ?: return own
+            if (b.isClickable) {
+                val r = Rect().also { b.getBoundsInScreen(it) }; val (sw, sh) = liveSize()
+                if (txt(b).isNotEmpty() || !r.contains(own.centerX(), own.centerY()) || r.width().toLong() * r.height() > sw.toLong() * sh / 4) return own
+                val q = ArrayDeque<AccessibilityNodeInfo>(); q.add(b); var seen = 0
+                while (q.isNotEmpty() && seen < 30) {
+                    val k = q.removeFirst(); seen++
+                    if (seen > 1 && (isBox(k) || isSwitchLike(k) || k.isClickable)) return own
+                    val t = LiveLook.clean(txt(k)); if (t.isNotEmpty() && t != name) return own
+                    for (i in 0 until k.childCount) k.getChild(i)?.let { q.add(it) }
+                }
+                return r
+            }
+            c = b.parent
+        }
+        return own
+    }
+    // A picture to tap, with a name that nobody sees. On the home screen a name is under each picture.
+    private fun livePictured(n: AccessibilityNodeInfo, r: Rect): Boolean {
+        val d = resources.displayMetrics.density
+        if (!n.text.isNullOrBlank() || n.contentDescription.isNullOrBlank() || isBox(n) || maxOf(r.width(), r.height()) > 100 * d || r.width() > 2 * r.height() || r.height() > 2 * r.width() || isHome(n.packageName?.toString() ?: "")) return false
+        fun written(k: AccessibilityNodeInfo, deep: Int): Boolean = !k.text.isNullOrBlank() || deep < 3 && (0 until minOf(k.childCount, 8)).any { i -> k.getChild(i)?.let { written(it, deep + 1) } == true }
+        return !written(n, 0)
+    }
     // Where on this screen is what the helper pointed at? null: not here
     private fun liveFind(p: JSONObject): Rect? {
         val root = rootInActiveWindow ?: return null; val (dw, dh) = liveSize()
         val nodes = (popupNodes() + candidates(root)).filter { it.isVisibleToUser }
-        val rects = nodes.map { n -> Rect().also { n.getBoundsInScreen(it) } }
+        val taps = nodes.map { tappable(it) || isSwitchLike(it) }
+        val rects = nodes.mapIndexed { k, n -> Rect().also { n.getBoundsInScreen(it) }.let { if (taps[k]) liveWhole(n, it) else it } }
+        liveNow = nodes.indices.filter { taps[it] }.map { LiveLook.clean(liveName(nodes[it])) }.filter { it.isNotEmpty() }.toSet(); if (liveWas == null) liveWas = liveNow
         val x = (p.optDouble("x") * dw).toInt(); val y = (p.optDouble("y") * dh).toInt()
         if (p.optBoolean("spot")) {   // v0.177: a place on the picture that has no name: there, as long as this page is
             val now = nodes.indices.filter { tappable(nodes[it]) }.map { liveName(nodes[it]) + rects[it].toShortString() }.toSet()
             if (livePlace == null) livePlace = now
+            if (liveWin < 0) liveWin = root.windowId
             return if (LiveShot.samePage(livePlace!!, now)) Rect(x, y, x + (p.optDouble("w") * dw).toInt(), y + (p.optDouble("h") * dh).toInt()) else null
         }
-        val i = LiveLook.pick(nodes.mapIndexed { k, n -> LiveLook.Item(liveName(n), rects[k].left, rects[k].top, rects[k].right, rects[k].bottom, isBox(n), tappable(n) || isSwitchLike(n)) }, p.optString("label"),
+        val i = LiveLook.pick(nodes.mapIndexed { k, n -> LiveLook.Item(liveName(n), rects[k].left, rects[k].top, rects[k].right, rects[k].bottom, isBox(n), taps[k]) }, p.optString("label"),
             x, y, x + (p.optDouble("w") * dw).toInt(), y + (p.optDouble("h") * dh).toInt(), liveTaps)
-        if (i >= 0 && liveTaps == null) liveTaps = tappable(nodes[i]) || isSwitchLike(nodes[i])
+        if (i >= 0 && liveTaps == null) liveTaps = taps[i]
+        if (i >= 0) { liveWin = nodes[i].windowId; liveIcon = livePictured(nodes[i], rects[i]); if (liveSized == null) liveSized = Rect(rects[i]) }
         liveOnBox = nodes.getOrNull(i)?.let { isBox(it) } == true
         liveBoxIn = liveOnBox && nodes[i].isFocused && (imeNow() ?: dh) < dh * 9 / 10; if (i >= 0 && liveBoxBefore == null) liveBoxBefore = liveBoxIn
         return rects.getOrNull(i)?.takeIf { !it.isEmpty && it.top < dh && it.bottom > 0 }
@@ -1134,7 +1181,7 @@ class GuideService : AccessibilityService(), TextToSpeech.OnInitListener {
         liveOwnNow = LiveLook.ownPage(nodes.map { txt(it) }, nodes.filter { it.className?.toString()?.contains("WebView") == true }.map { txt(it) })
         if (!liveOwnNow) liveOwnSaid = false else { liveOwn(); return JSONObject().put("private", true).put("app", "your own page") }
         val sw = liveSize().first.toFloat(); val sh = liveSize().second.toFloat()
-        val items = JSONArray()
+        val items = JSONArray(); val whole = HashSet<String>()
         for (n in nodes) {
             if (items.length() >= 150) break
             val r = Rect(); n.getBoundsInScreen(r)
@@ -1144,6 +1191,7 @@ class GuideService : AccessibilityService(), TextToSpeech.OnInitListener {
             val t = liveName(n)
             if (t.isEmpty() && !box && !sw0) continue
             val k = when { sw0 -> if (n.isChecked) "on" else "off"; box -> "box"; tappable(n) -> "tap"; else -> "text" }
+            if (k == "tap") { r.set(liveWhole(n, r)); if (!whole.add(LiveLook.clean(t, 120) + r.toShortString())) continue }   // 0.6: the picture and the words of one button are one thing to tap
             items.put(JSONObject().put("t", LiveLook.clean(t, 120)).put("k", k)   // v0.176: long numbers do not leave the phone at all
                 .put("x", (r.left / sw).coerceIn(0f, 1f).toDouble()).put("y", (r.top / sh).coerceIn(0f, 1f).toDouble())
                 .put("w", (r.width() / sw).coerceIn(0f, 1f).toDouble()).put("h", (r.height() / sh).coerceIn(0f, 1f).toDouble()))
@@ -1159,9 +1207,11 @@ class GuideService : AccessibilityService(), TextToSpeech.OnInitListener {
         if (!quiet) { liveHeard = null; hush() }
         val l = Guides.lang
         liveJoinCard = false; hideInfo(); livePlace = null; livePoint = p; livePointAt = System.currentTimeMillis(); liveGone = 0; liveTaps = null; livePkg = null; liveBoxIn = false; liveBoxBefore = null
+        liveWin = -1; liveWas = null; liveNow = emptySet(); liveSized = null; liveOpen = 0; liveIcon = false
         val at = if (p.has("x")) liveFind(p) else null
         if (at != null) livePkg = liveFront()
-        val say = p.optString("say").trim().ifEmpty { LiveLook.say(p.optString("label"), liveOnBox || p.optString("label") == LiveLook.TYPED, at != null, l) }
+        val say = p.optString("say").trim().ifEmpty { LiveLook.say(p.optString("label"), liveOnBox || p.optString("label") == LiveLook.TYPED, at != null, l, liveIcon) }
+        if (at == null) lastNodes = try { popupNodes() + (rootInActiveWindow?.let { candidates(it) } ?: emptyList()) } catch (_: Exception) { emptyList() }   // 0.6: the card goes where it covers fewer buttons ("Well done!" lay on the camera's)
         ringRest = 0L; handler.removeCallbacks(ringBack); imeTop = imeNow()
         if (at != null) show(at) else hideRing()
         liveSaid = say

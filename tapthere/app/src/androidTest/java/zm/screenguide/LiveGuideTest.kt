@@ -900,6 +900,24 @@ class LiveGuideTest {
             assertTrue("the side buttons", waitHas(By.desc("Stop live help"), 6000)); assertTrue("back after ${System.currentTimeMillis() - u} ms", System.currentTimeMillis() - u < 3500)
         } finally { Server.standIn = null; Live.stop(); Thread.sleep(2500) }
     }
+    // Ngeya 0.6: the owner's first whole task with a helper (recording, 30 Dec): a menu that opens on the same page, a button made of a picture and words, and a page whose buttons are low
+    @Test fun aWholeTask() {
+        sent.clear(); helperThere = true; point = null; pointNo = 0; Guides.active = null; Guides.setLang(ctx, "en")
+        Server.standIn = { _, body -> body?.optJSONObject("screen")?.let { sent.add(it.toString()) }; 200 to JSONObject().put("helper", helperThere).put("point", point ?: JSONObject.NULL).toString() }
+        fun gone() = Guides.onRing == null && Guides.onCard.isEmpty()
+        try {
+            Live.start("t11", "k", "https://example.org/live/t11"); chatApp("files"); waitFor("the helper sees the files", 15000) { sent.lastOrNull()?.contains("Toggle menu") == true }
+            pointAt("Toggle menu", box(By.desc("Toggle menu"))!!); waitFor("the ring, and not a name that nobody sees") { Guides.onRing != null && Guides.onCard == "Tap here." }; Thread.sleep(3500); shot("live-80-plus"); assertNotNull("gone before they tapped", Guides.onRing)
+            Guides.onRing!!.let { sh("input tap ${it.centerX()} ${it.centerY()}") }; val t = System.currentTimeMillis(); waitFor("the menu is open, so the ring and the words go", 6000) { gone() }; val ms = System.currentTimeMillis() - t; shot("live-81-the-menu"); assertTrue("after $ms ms", ms < 5000)
+            waitFor("the helper sees the menu") { sent.last().contains("Upload") }; val all = JSONObject(sent.last()).getJSONArray("items"); val scan = (0 until all.length()).map { all.getJSONObject(it) }.filter { it.getString("t") == "Scan" }
+            assertEquals("one button, not a picture and words: $scan", 1, scan.size); val d = ctx.resources.displayMetrics.density; val w = scan[0].getDouble("w") * dev.displayWidth; val h = scan[0].getDouble("h") * dev.displayHeight; assertTrue("the whole button: $w x $h", w > 70 * d && h > 40 * d)
+            val s = scan[0]; val at = Rect((s.getDouble("x") * dev.displayWidth).toInt(), (s.getDouble("y") * dev.displayHeight).toInt(), ((s.getDouble("x") + s.getDouble("w")) * dev.displayWidth).toInt(), ((s.getDouble("y") + s.getDouble("h")) * dev.displayHeight).toInt())
+            pointAt("Scan", at); waitFor("the ring round the whole button") { Guides.onCard == "Tap \u201CScan\u201D." && Guides.onRing?.let { it.width() >= at.width() - 4 && it.height() >= at.height() - 4 } == true }; Thread.sleep(3500); shot("live-82-the-whole-button"); assertNotNull(Guides.onRing)
+            sh("input tap ${at.centerX()} ${at.centerY()}"); val u = System.currentTimeMillis(); waitFor("another page, so the words go", 6000) { gone() }; val ms2 = System.currentTimeMillis() - u; assertTrue("after $ms2 ms", ms2 < 4500)
+            Thread.sleep(1200); point = JSONObject().put("id", ++pointNo).put("say", "Well done!"); waitFor("the words") { Guides.onCard == "Well done!" }; Thread.sleep(900); shot("live-83-well-done")
+            val card = box(By.pkg(ctx.packageName).text("Well done!"))!!; val b = box(By.text("Take a picture"))!!; assertFalse("the card lies on the button: $card $b", Rect.intersects(card, b))
+        } finally { Server.standIn = null; Live.stop(); Thread.sleep(2500) }
+    }
     // v0.183 (the owner, 30 Dec: "just incase a user needs to type something instead of speaking")
     @Test fun typingToTheHelper() {
         sent.clear(); helperThere = true; point = null; pointNo = 0; Guides.active = null; Guides.setLang(ctx, "en")

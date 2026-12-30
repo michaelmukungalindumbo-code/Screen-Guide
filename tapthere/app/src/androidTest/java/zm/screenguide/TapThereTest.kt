@@ -70,6 +70,20 @@ class TapThereTest {
         tap(By.desc("Only words")); must("it says so", starts("No pictures, only the words")); shot("5-only-words"); find(words("They can never tap or type for you")); shot("5-down")
         sh("settings put system font_scale 1.3"); Thread.sleep(2500); open(); shot("6-big-words"); assertNotNull(box(By.desc("Get help")))
     }
+    // 0.6 (the owner's recording, 30 Dec): installed from a file, so Android has locked the switch. One step at a time, and back by itself.
+    @Test fun theSwitchIsLocked() {
+        try {
+            SwitchOn.asIfFile = true; service(false); open(); must("what it does comes first", words("One step before you start")); tap(words("I agree, switch it on")); until("the list") { dev.currentPackageName == "com.android.settings" }; Thread.sleep(1200)
+            dev.pressBack(); Thread.sleep(900); if (dev.currentPackageName != ctx.packageName) open(); must("the second step", words("Open App info")); shot("28-step-2"); box(words("Open App info")).let { assertTrue("the button is on the page: $it", it != null && it.bottom <= dev.displayHeight - 4) }
+            tap(words("Open App info")); until("App info") { dev.currentPackageName == "com.android.settings" }; Thread.sleep(1200); dev.pressBack(); Thread.sleep(900); if (dev.currentPackageName != ctx.packageName) open(); must("the last step", words("Open the switch")); shot("29-step-3")
+            tap(words("Tap ${App.name} in the list")); until("a step again, from its row") { dev.currentPackageName == "com.android.settings" }; dev.pressBack(); Thread.sleep(900); if (dev.currentPackageName != ctx.packageName) open(); tap(words("Allow it")); until("App info") { dev.currentPackageName == "com.android.settings" }; dev.pressBack(); Thread.sleep(900); if (dev.currentPackageName != ctx.packageName) open()
+            tap(words("Open the switch")); until("the list") { dev.currentPackageName == "com.android.settings" }; Thread.sleep(1200); assertFalse(has(words("Need help with your phone?")))
+            service(true); until("it comes back by itself", 8000) { dev.currentPackageName == ctx.packageName }; must("and it is ready", words("Need help with your phone?")); shot("30-back-by-itself")
+            // A new version is locked again: from the first step
+            service(false); ctx.getSharedPreferences("sg", 0).edit().putInt("on_version", 1).commit(); open(); must("the first step", words("Open the list")); shot("31-step-1"); box(words("Open the list")).let { assertTrue("the button is on the page: $it", it != null && it.bottom <= dev.displayHeight - 4) }
+            Profile.set(ctx, "theme", "dark"); open(); shot("31-step-1-dark"); service(true); Thread.sleep(1500)
+        } finally { SwitchOn.asIfFile = null }
+    }
     @Test fun askingAnotherWay() {
         service(true); open(); tap(By.desc("Get help")); must("who", words("Who should help you?")); shot("7-who"); works = false
         tap(words("Send the link another way")); must("the server says no: it is said on the page", words("Please try again in a minute."), 15000); shot("8-no-link"); assertEquals(null, Live.id); works = true

@@ -80,6 +80,14 @@ class HelpAppTest {
         for (f in listOf("App.kt", "HelpHome.kt", "Helpers.kt", "LiveLook.kt", "LiveShot.kt", "LiveVoice.kt", "ScreenShare.kt", "AnswerActivity.kt", "GuideService.kt", "Guides.kt", "Server.kt"))
             assertFalse("the old name in words of $f", src(f).lines().any { it.substringBefore("//").contains("TapThere") })
     }
+    // 0.6 (the owner's recording, 30 Dec): 41 of 101 seconds went to the switch that Android had locked
+    @Test fun theLockedSwitch() {
+        for (s in 3..4) { assertTrue(SwitchOn.locked(33, s)); assertTrue(SwitchOn.locked(36, s)); assertFalse("no such lock before Android 13", SwitchOn.locked(32, s)) }; for (s in 0..2) assertFalse("from a store", SwitchOn.locked(36, s))
+        assertEquals(3, SwitchOn.STEPS.size); assertEquals(1, SwitchOn.after(0)); assertEquals(2, SwitchOn.after(1)); assertEquals("the last stays", 2, SwitchOn.after(2)); assertEquals(null, SwitchOn.asIfFile)
+        for (s in SwitchOn.STEPS) assertTrue("Android cuts a longer one: ${s.toast}", s.toast.length <= 50)
+        for (t in Regex("Toast.makeText\\(this, if \\(direct\\) \"([^\"]*)\" else \"([^\"]*)\"").find(src("HelpHome.kt"))!!.groupValues.drop(1)) assertTrue(t, t.replace("\${App.name}", "Ngeya").length <= 50)
+        assertTrue(SwitchOn.soon(1000L, 1000L + SwitchOn.BACK_MS)); assertFalse("long after", SwitchOn.soon(1000L, 1001L + SwitchOn.BACK_MS)); assertFalse("never asked: the phone was started", SwitchOn.soon(0L, 5L)); assertFalse("the clock was changed", SwitchOn.soon(9000L, 5L))
+    }
     @Test fun whatTapThereMayDo() {
         val m = file("src/help/AndroidManifest.xml")
         for (no in listOf("REQUEST_INSTALL", "READ_CONTACTS", "gms.ads", "LOCATION", "READ_MEDIA", "SYSTEM_ALERT", ".MainActivity", ".TestActivity", "CAMERA")) assertFalse(no, m.contains(no))

@@ -117,7 +117,7 @@ class HelpHome : Activity() {
     private val tick = object : Runnable { override fun run() { val now = state(); if (now != drawn) build(now); ui.removeCallbacks(this); ui.postDelayed(this, 700) } }
     private fun enabled() = (Settings.Secure.getString(contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES) ?: "").contains("$packageName/")
     private fun people() = Helpers.all(this)
-    private fun state(): String = listOf(when { Live.id != null -> if (Live.helper) "here" else "wait"; !enabled() -> "off"; people().isEmpty() -> "first"; else -> "people" }, Live.pictures, pics, busy, note, tried(), agreed(), Helpers.choosing).joinToString("/")
+    private fun state(): String = listOf(when { Live.id != null -> if (Live.helper) "here" else "wait"; !enabled() -> "off"; people().isEmpty() -> "first"; else -> "people" }, Live.pictures, pics, busy, note, tried(), agreed(), Helpers.choosing, SwitchOn.step(this)).joinToString("/")
     private fun again() { drawn = ""; tick.run() }
 
     private fun build(s: String) {
@@ -162,23 +162,44 @@ class HelpHome : Activity() {
     private fun tried() = getSharedPreferences("sg", MODE_PRIVATE).getBoolean("tried_a11y", false)
     private fun agreed() = getSharedPreferences("sg", MODE_PRIVATE).getBoolean("a11y_ok", false)
     private fun off(col: LinearLayout) {
+        if (agreed() && SwitchOn.locked(this)) { unlock(col); return }
         col.addView(head(if (agreed()) "Switch ${App.name} on" else "One step before you start", "${App.name} uses Android\u2019s Accessibility service. It reads the words on your screen while someone is helping you, and sends them to that helper.", false))
         if (!tried()) col.addView(plate(row("hand", "A ring shows you where to tap", "It never taps or types for you"), row("shield", "Never bank, PIN or password screens"), row("lock", "When nobody is helping you, nothing is sent")))
-        if (tried()) col.addView(plate(row("ringed", path()), row("gear", "Is the switch grey?", "Open App info, tap the three dots at the top, then tap Allow restricted settings.") { try { startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))) } catch (_: Exception) {} }))
+        if (tried()) col.addView(plate(row("ringed", path()), row("gear", "Is the switch grey?", "Open App info, tap the three dots at the top, then tap Allow restricted settings.") { appInfo() }))
         col.addView(space())
-        col.addView(wide(if (agreed()) "Open the switch" else "I agree, switch it on", amber, onAmber) { getSharedPreferences("sg", MODE_PRIVATE).edit().putBoolean("a11y_ok", true).putBoolean("tried_a11y", true).apply(); settings() })
-        col.addView(tv("Privacy policy", 16f, say, true).apply { gravity = Gravity.CENTER; minHeight = dp(48); layoutParams = lp(4); asButton(this); setOnClickListener { web(Server.privacyUrl) } })
+        col.addView(wide(if (agreed()) "Open the switch" else "I agree, switch it on", amber, onAmber) { getSharedPreferences("sg", MODE_PRIVATE).edit().putBoolean("a11y_ok", true).putBoolean("tried_a11y", true).apply(); if (SwitchOn.locked(this)) go(0) else settings() })
+        col.addView(privacy())
+    }
+    private fun privacy() = tv("Privacy policy", 16f, say, true).apply { gravity = Gravity.CENTER; minHeight = dp(48); layoutParams = lp(4); asButton(this); setOnClickListener { web(Server.privacyUrl) } }
+    private fun appInfo() = try { startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))) } catch (_: Exception) {}
+    // 0.6: Android has locked the switch (SwitchOn): one step at a time, and the button always opens the right place
+    private fun unlock(col: LinearLayout) {
+        val now = SwitchOn.step(this)
+        col.addView(head("Switch ${App.name} on", SwitchOn.WHY, false))
+        col.addView(plate(*SwitchOn.STEPS.mapIndexed { i, s -> LinearLayout(this).apply {
+            gravity = Gravity.CENTER_VERTICAL; minimumHeight = dp(56); setPadding(dp(14), dp(9), dp(14), dp(9))
+            val round = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(if (i == now) amber else soft) }; val at = LinearLayout.LayoutParams(dp(36), dp(36)).apply { rightMargin = dp(14) }
+            addView(if (i < now) IconView(context, "check", say).apply { setPadding(dp(8), dp(8), dp(8), dp(8)); background = round; contentDescription = "Done" } else tv("${i + 1}", 17f, if (i == now) onAmber else say, true).apply { gravity = Gravity.CENTER; background = round }, at)
+            addView(LinearLayout(context).apply { orientation = LinearLayout.VERTICAL; layoutParams = LinearLayout.LayoutParams(0, WRAP, 1f); addView(tv(s.name, 16.5f, if (i == now) ink else mute, i == now)); if (i == now) addView(tv(s.how, 15f, ink).apply { setPadding(0, dp(3), 0, 0) }) })
+            background = press(ColorDrawable(Color.TRANSPARENT), 24); asButton(this); setOnClickListener { go(i) }
+        } }.toTypedArray()))
+        col.addView(space()); col.addView(wide(SwitchOn.STEPS[now].button, amber, onAmber) { go(now) }); col.addView(privacy())
+    }
+    private fun go(step: Int) {
+        SwitchOn.at(this, SwitchOn.after(step)); SwitchOn.asked(this)
+        if (step == 1) appInfo() else try { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) } catch (_: Exception) {}
+        Toast.makeText(this, SwitchOn.STEPS[step].toast, Toast.LENGTH_LONG).show()
     }
     private fun path(): String {
         val m = Build.MANUFACTURER.lowercase(); val brand = Build.MANUFACTURER.trim().lowercase().replaceFirstChar { it.uppercase() }
         val list = when { m.contains("samsung") -> "Installed apps"; m.contains("huawei") || m.contains("honor") -> "Downloaded services"; else -> "Downloaded apps" }
-        return "On your $brand: tap $list, then ${App.name}. Turn on the switch, then tap Allow."
+        return "On your $brand: look for ${App.name} under $list. Turn on the switch, then tap Allow."
     }
     private fun settings() {
-        var direct = false
+        var direct = false; SwitchOn.asked(this)
         if (Build.VERSION.SDK_INT >= 33) try { startActivity(Intent("android.settings.ACCESSIBILITY_DETAILS_SETTINGS").putExtra(Intent.EXTRA_COMPONENT_NAME, ComponentName(this, GuideService::class.java).flattenToString())); direct = true } catch (_: Exception) {}
         if (!direct) try { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) } catch (_: Exception) {}
-        Toast.makeText(this, if (direct) "Turn on the switch for ${App.name}, then tap Allow." else path(), Toast.LENGTH_LONG).show()
+        Toast.makeText(this, if (direct) "Turn on the switch, then tap Allow." else "Find ${App.name}, turn it on, then tap Allow.", Toast.LENGTH_LONG).show()
     }
 
     // 2. Nobody has helped yet: one big button

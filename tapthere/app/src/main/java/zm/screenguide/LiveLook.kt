@@ -18,7 +18,14 @@ object LiveLook {
     // taps, so what they see says it. misses: how many looks in a row it was not there; from: the app the ring was in; now: the app in front.
     // The pull-down panel and our own pages pass: it may still be there behind them.
     const val MISSES = 12
-    fun left(misses: Int, from: String?, now: String?, own: String): Boolean = misses >= MISSES || misses >= 2 && from != null && now != null && now != from && now != own && now != "com.android.systemui"
+    // Ngeya 0.6 (his first whole task with a helper, 30 Dec): "Tap Drive" stayed 7 seconds over Drive, which was slow to open, and "Tap Toggle menu" 12 seconds over the open menu. over: another
+    // window is where the ring was (the phone's own list says so before the new app answers); page: nearly all the buttons are others now, and they did not scroll.
+    fun left(misses: Int, from: String?, now: String?, own: String, over: Boolean = false, page: Boolean = false): Boolean = misses >= MISSES || misses >= 3 && page ||
+        misses >= 2 && (over || from != null && now != null && now != from && now != own && now != "com.android.systemui")
+    // was, now: the names of the buttons when the helper pointed, and now
+    fun otherPage(was: Set<String>, now: Set<String>) = was.size >= 3 && now.isNotEmpty() && was.count { it in now } < was.size * 0.3
+    // The button is still there, but it has opened something: it has another size ("+" became a small "x"), and there are new buttons. (Many new apps do not report a tap at all.)
+    fun opened(was: Set<String>, now: Set<String>, w0: Int, h0: Int, w1: Int, h1: Int) = now.count { it !in was } >= 3 && (Math.abs(w1 - w0) * 10 > w0 || Math.abs(h1 - h0) * 10 > h0)
     // The helper pointed at a box to type in: they are in it now, with the keyboard, and were not before. Words the helper wrote themselves stay ("Type your name here").
     fun inTheBox(now: Boolean, before: Boolean?, say: String) = now && before == false && say.isBlank()
 
@@ -54,8 +61,10 @@ object LiveLook {
     private val dots = Regex("[\\s,;:+(]*\u2022{4}[\\s)]*$")
     fun spoken(n: String): String? = dots.replace(n, "").trim().takeIf { w -> w.any { it.isLetter() } }
     // What the card says. here: it is on the screen now. English only where no Chinyanja or Icibemba words were given to us.
-    fun say(label: String, box: Boolean, here: Boolean, lang: String): String {
-        val n = named(label)?.let { spoken(it) }
+    // icon: a picture with a name that is written nowhere ("Toggle menu" for a "+"): it is for screen readers. The ring shows it; the name only when everybody would call the picture that.
+    private val pictures = setOf("search", "back", "close", "send", "call", "voice call", "video call", "camera", "home", "settings", "delete", "share", "play", "pause", "stop", "microphone", "voice message", "download", "phone", "photo", "gallery", "calendar")
+    fun say(label: String, box: Boolean, here: Boolean, lang: String, icon: Boolean = false): String {
+        val n = named(label)?.let { spoken(it) }?.takeIf { !here || !icon || it.lowercase() in pictures }
         if (n != null) {
             val q = "\u201C$n\u201D"
             if (!here) return "Look for $q. Your helper pointed at it, but it is not on this screen now."
