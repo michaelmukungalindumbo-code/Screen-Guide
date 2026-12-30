@@ -105,9 +105,11 @@ The ScreenGuide chat works on the zips on `main`; this chat works on `tapthere/`
 | The side buttons came back 4 seconds after the answer panel | most likely Android's late `onStop` (not seen on GitHub's phone) | `AnswerActivity.onPause` when it is closing |
 | "Watchin" | larger letters | `GuideLook.sideButton` makes the word fit |
 
+**0.3** (his idea, 30 December): Type at the side in place of Repeat, Answer is now Speak, and the voice card says "Tap here to hear it again". He asked that the icons are uniform: `TapThereTest.theIconsAreAlike` measures them and keeps a large picture (`tt-24-side-buttons.png`). It has all of 0.2 and passed all its tests: https://github.com/michaelmukungalindumbo-code/Screen-Guide/actions/runs/52704446066/artifacts/18221272390 (sent to him on 30 December).
+
 0.2 passed all its unit and phone tests: https://github.com/michaelmukungalindumbo-code/Screen-Guide/actions/runs/52697365874/artifacts/18218737727 (sent to the owner on 30 December).
 
-ScreenGuide has the same faults in `LiveLook.kt`, `GuideService.kt`, `Guides.kt` (`Live`), `GuideLook.kt`, `AnswerActivity.kt` and `LiveVoice.kt`: its chat should take them over from here (commits of 30 December, "TapThere 0.2").
+ScreenGuide has the same faults in `LiveLook.kt`, `GuideService.kt`, `Guides.kt` (`Live`), `GuideLook.kt`, `AnswerActivity.kt` and `LiveVoice.kt`: its chat should take them over from here (commits of 30 December, "TapThere 0.2" and "TapThere 0.3").
 
 **Waiting for the owner**, released from the ScreenGuide chat:
 - Server 1.28.9, pull request 75 in `Screen-Guide-Server`: the helper's page says TapThere, and the privacy page exists. Until then the page says ScreenGuide and the privacy link does not open.
@@ -116,7 +118,8 @@ ScreenGuide has the same faults in `LiveLook.kt`, `GuideService.kt`, `Guides.kt`
 Check whether they are merged before you say anything about them.
 
 **Not tested yet with real people:**
-- ⬜ 0.2 on his phone: Send as SMS, no false card in the chat, "Tap ..." goes after the tap, the side buttons come back at once
+- ⬜ 0.3 on his phone: Type opens the keyboard at once; a tap on the voice card plays it again
+- ⬜ Send as SMS, no false card in the chat, "Tap ..." goes after the tap, the side buttons come back at once
 - ⬜ After Stop, the helper is in the list with "Helped you today"
 - ⬜ WhatsApp opens with the link for a contact who has it
 - ⬜ What the helper sees on their own phone (no recording of it yet)
