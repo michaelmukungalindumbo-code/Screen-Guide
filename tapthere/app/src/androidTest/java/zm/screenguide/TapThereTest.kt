@@ -100,6 +100,22 @@ class TapThereTest {
         } }
         assertEquals(28, looked); assertTrue("cut: $cut", cut.isEmpty())
     }
+    // 0.3 (the owner, 30 Dec: "Don't forget the icons should be uniform"). Large, to look at: the four buttons as they are at the side. And counted: all as thick, about as large.
+    @Test fun theIconsAreAlike() {
+        var pic: android.graphics.Bitmap? = null; val seen = LinkedHashMap<String, Pair<Int, Int>>()
+        ins.runOnMainSync {
+            val c = ctx.createConfigurationContext(android.content.res.Configuration(ctx.resources.configuration).apply { densityDpi = 480 }); val d = 3
+            val col = GuideLook.side(android.widget.LinearLayout(c)); for ((k, w, f) in listOf(Triple("people", "Watching", GuideLook.GREEN), Triple("mic", "Speak", GuideLook.GREEN), Triple("keys", "Type", GuideLook.GREEN), Triple("close", "Stop", GuideLook.RUST))) col.addView(GuideLook.sideButton(c, k, w, w, f) {})
+            col.measure(0, 0); col.layout(0, 0, col.measuredWidth, col.measuredHeight); pic = android.graphics.Bitmap.createBitmap(col.width, col.height, android.graphics.Bitmap.Config.ARGB_8888).also { col.draw(android.graphics.Canvas(it)) }
+            for (k in listOf("people", "mic", "keys")) {
+                val v = IconView(c, k, GuideLook.INK); val n = 24 * d; v.measure(android.view.View.MeasureSpec.makeMeasureSpec(n, android.view.View.MeasureSpec.EXACTLY), android.view.View.MeasureSpec.makeMeasureSpec(n, android.view.View.MeasureSpec.EXACTLY)); v.layout(0, 0, n, n)
+                val b = android.graphics.Bitmap.createBitmap(n, n, android.graphics.Bitmap.Config.ARGB_8888); v.draw(android.graphics.Canvas(b)); val r = Rect(n, n, 0, 0); var ink = 0
+                for (x in 0 until n) for (y in 0 until n) if (b.getPixel(x, y) ushr 24 > 128) { ink++; r.union(x, y) }; seen[k] = maxOf(r.width(), r.height()) * 100 / n to ink * 100 / (n * n)
+            }
+        }
+        val out = java.io.ByteArrayOutputStream(); pic!!.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, out); val w = android.util.Base64.encodeToString(out.toByteArray(), android.util.Base64.NO_WRAP); sh("mkdir -p /data/local/tmp/screens"); sh("sh -c echo\${IFS}$w|base64\${IFS}-d>/data/local/tmp/screens/tt-24-side-buttons.png")
+        val size = seen.values.map { it.first }; val ink = seen.values.map { it.second }; assertTrue("not as large as each other: $seen", size.max() - size.min() <= 15 && size.min() >= 75); assertTrue("one is heavier: $seen", ink.max() - ink.min() <= 10)
+    }
     @Test fun thePeopleWhoHelp() {
         // A contact, made up, in the phone's own list
         sh("content insert --uri content://com.android.contacts/raw_contacts --bind account_type:n: --bind account_name:n:"); val id = Regex("_id=(\\d+)").findAll(sh("content query --uri content://com.android.contacts/raw_contacts --projection _id")).last().groupValues[1]
