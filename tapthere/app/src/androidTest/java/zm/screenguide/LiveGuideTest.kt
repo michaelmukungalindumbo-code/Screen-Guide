@@ -883,7 +883,7 @@ class LiveGuideTest {
         sent.clear(); helperThere = false; point = null; pointNo = 0; Guides.active = null; Guides.setLang(ctx, "en"); val answers = java.util.Collections.synchronizedList(ArrayList<String>())
         Server.standIn = { path, body -> if (path.endsWith("/answer")) { answers.add(body.toString()); 200 to "{\"ok\":true}" } else { body?.optJSONObject("screen")?.let { sent.add(it.toString()) }; 200 to JSONObject().put("helper", helperThere).put("point", point ?: JSONObject.NULL).toString() } }
         try {
-            chatApp("linked"); Live.start("t10", "k", "https://example.org/live/t10"); Live.started -= LiveLook.SEND_MS; assertTrue("the side buttons", waitHas(By.desc("Waiting for your helper"), 9000)); Thread.sleep(6000); shot("live-70-the-link-in-a-chat")
+            Live.start("t10", "k", "https://example.org/live/t10"); Live.started -= LiveLook.SEND_MS; chatApp("linked"); assertTrue("the side buttons", waitHas(By.desc("Waiting for your helper"), 9000)); Thread.sleep(6000); shot("live-70-the-link-in-a-chat")
             assertFalse("the chat was taken for the helper's page", has(By.textStartsWith("This link is for your helper"))); helperThere = true; waitFor("they came, and it is noticed") { Live.came }; waitFor("it says so") { Guides.onCard.startsWith("Your helper is here") }
             waitFor("the helper sees the chat") { sent.any { it.contains("A friend") } }; assertTrue("it was called private: $sent", sent.none { it.contains("\"private\":true") })
             // A box: they are in it, and the phone said nothing of the tap
