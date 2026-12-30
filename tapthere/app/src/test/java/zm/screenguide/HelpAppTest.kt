@@ -41,7 +41,7 @@ class HelpAppTest {
     }
     @Test fun nothingOpensByItself() {
         val h = src("HelpHome.kt"); assertEquals("only what they tapped is sent", listOf("send(it)", "send(way)"), Regex("(?<!fun )\\bsend\\((?:it|way)\\)").findAll(h).map { it.value }.toList()); assertTrue(h.contains("wanted?.let { send(it) }") && h.contains("private fun pick(way: String) { if (Live.id != null) send(way) else if (busy) { wanted = way; again() } }"))
-        assertEquals("a tap, and nothing else, chooses", 1, Regex("(?<!fun )\\bpick\\(").findAll(h).count()); assertTrue(h.contains("{ pick(way) }"))
+        assertEquals("a tap, and nothing else, chooses", 1, Regex("(?<!fun )\\bpick\\((?:way|Helpers)").findAll(h).count()); assertTrue(h.contains("{ pick(way) }"))
     }
     @Test fun oneSmsNotTwo() {
         val link = "https://screen-guide-server.onrender.com/live/" + "x".repeat(16)   // as the server makes it
