@@ -149,6 +149,13 @@ How to look at the helper's page here: Playwright and Chrome are in the workspac
 
 Shared files changed in 0.7, so ScreenGuide needs them too: `GuideService.kt`, `LiveShot.kt`, `Guides.kt`, `Server.kt`, `MainActivity.kt`.
 
+**0.8** (two recordings and a picture, 30 December). All unit and phone tests passed: https://github.com/michaelmukungalindumbo-code/Screen-Guide/actions/runs/52764527176/artifacts/18247162330 (sent to him on 30 December).
+- "why can't I pick how I share the link, why does it have to be automatic?" His phone was in flight mode with Wi-Fi on, and Ngeya opened an SMS by itself (the rule of 0.5: after the first time the way that worked). **Rule now: he chooses each time, nothing opens by itself.** Ask shows WhatsApp, SMS, Another app and Copy the link at once; the link is made while he chooses (two seconds, before he waited for it); "Last time" is only a word beside the way; "Flight mode: it may not go" stands beside SMS. The waiting page has one line for sending again. `HelpHome.ways`, `pick`, `send`; `HelpAppTest.nothingOpensByItself` guards it.
+- Switching on took 77 seconds with 0.7, longer than before: **on his Infinix the page about Ngeya has no three dots when Ngeya opens it**; opened from the phone's list of apps it has them. Now the button opens that list on phones by Transsion and OPPO (`SwitchOn.byList`). Not tried on his phone yet.
+- Only Ngeya's own files changed (`HelpHome.kt`, `Helpers.kt`, `SwitchOn.kt`).
+
+**Open question to him** (asked on 30 December, not answered): may Ngeya's test versions update themselves as ScreenGuide does (`Updater.kt`)? After one last unlock the switch should then stay on. It needs a new file in `.github/workflows/`, public downloads, and the right to install in test versions only (`HelpAppTest.whatTapThereMayDo` forbids it now). Google Play would end the lock too.
+
 **Released:** server 1.28.9, pull request 75 in `Screen-Guide-Server`, on 30 December, when the owner wrote "Release pull request 75". The helper's page says Ngeya for Ngeya 0.4 (an older TapThere still gets ScreenGuide's name), and `/live/privacy` was seen live.
 
 **Waiting for the owner**, released from the ScreenGuide chat:
@@ -157,6 +164,7 @@ Shared files changed in 0.7, so ScreenGuide needs them too: `GuideService.kt`, `
 Check whether they are merged before you say anything about them.
 
 **Not tested yet with real people:**
+- ⬜ 0.8 on his phone: the list of apps, then Ngeya, then the three dots; how long it takes now;
 - ⬜ 0.7 with server 1.29.0: a picture of the helper's page in Drive with the menu open;
 - ⬜ 0.6 on his phone: the three steps, and back by itself; the words go soon after a tap; Ask puts the question, No opens the SMS with the link in it, and the next Ask opens the SMS at once; Type opens the keyboard at once; a tap on the voice card plays it again
 - ⬜ Send as SMS, no false card in the chat, "Tap ..." goes after the tap, the side buttons come back at once
