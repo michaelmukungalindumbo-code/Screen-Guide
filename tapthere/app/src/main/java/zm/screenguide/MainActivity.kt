@@ -1721,7 +1721,7 @@ class MainActivity : Activity() {
                         busy = false; whole.alpha = 1f
                         if (!r.ok) { go.text = "Try again"; say.text = r.message; say.visibility = View.VISIBLE; return@runOnUiThread }
                         Guides.active = null; Teach.on = false
-                        Live.start(r.id, r.key, r.url, pics); Live.ringThere = r.ring
+                        Live.start(r.id, r.key, r.url, pics); Live.ringThere = r.ring; Live.sameThere = r.same
                         if (agreed != null) try { ScreenShare.start(this, agreed.first, agreed.second) } catch (_: Exception) { Live.pictures = false }
                         if (pics) Stats.inc(this, "live_pictures")
                         Stats.inc(this, "live_started"); leavingForGuide = true

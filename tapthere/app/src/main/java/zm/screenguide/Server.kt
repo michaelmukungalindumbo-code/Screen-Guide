@@ -65,7 +65,26 @@ object Server {
         "$maker $kind, Android ${android.os.Build.VERSION.RELEASE}"
     }
 
-    private fun post(path: String, body: JSONObject, installId: String, quick: Boolean = false): Pair<Int, String> = request("POST", path, body, installId, quick)
+    private fun post(path: String, body: JSONObject, installId: String, quick: Boolean = false, hold: Int = 0, up: Boolean = false): Pair<Int, String> = request("POST", path, body, installId, quick, hold, up)
+
+    // 0.9 (the owner, 30 Dec: slow on MTN and Airtel): there are two ways to the same server (see RELAY), and on one of his networks the first is refused, on
+    // another it may only be slow, or say nothing at all. Both are asked at the same moment, and the one that answers first is used from then on. Asked when
+    // live help begins and when something went wrong or took long; at most this often.
+    @Volatile private var racedAt = 0L
+    internal fun race(every: Long = 60_000L, path: String = "/health") {
+        val now = System.currentTimeMillis(); if (standIn != null || !configured || now - racedAt < every) return
+        racedAt = now; val won = java.util.concurrent.atomic.AtomicBoolean()
+        for (i in addresses.indices) Thread {
+            try {
+                val c = (java.net.URL(addresses[i] + path).openConnection() as HttpURLConnection).apply { connectTimeout = 10000; readTimeout = 60000 }
+                if (c.responseCode in 200..299) { if (won.compareAndSet(false, true)) current = i; c.inputStream.use { it.readBytes() } }   // read to its end: the open line is used again
+            } catch (e: Exception) {}
+        }.apply { isDaemon = true }.start()
+    }
+    internal fun raceAgain() { racedAt = 0L }   // for the tests
+    // A picture that does not get through is given up, so that the next one, smaller, can go
+    @Volatile private var onItsWay: HttpURLConnection? = null
+    fun giveUp() { val c = onItsWay ?: return; onItsWay = null; Thread { try { c.disconnect() } catch (_: Exception) {} }.start() }
 
     // quick: give up after a few seconds (a shortcut that must never hold up the real thing).
     // A weak mobile network often fails once and works a moment later (3 Nov: "No connection" in the middle of a guide,
@@ -73,19 +92,19 @@ object Server {
     // at the other address (v0.149): a network that refuses one of them is then not asked again.
     // v0.164: LiveGuideTest answers here, so a whole Smart guide runs on GitHub's phone with no AI. Always null in the app.
     @Volatile internal var standIn: ((String, JSONObject?) -> Pair<Int, String>?)? = null
-    internal fun request(method: String, path: String, body: JSONObject?, installId: String, quick: Boolean = false): Pair<Int, String> {
+    internal fun request(method: String, path: String, body: JSONObject?, installId: String, quick: Boolean = false, hold: Int = 0, up: Boolean = false): Pair<Int, String> {
         standIn?.invoke(path, body)?.let { return it }
         val first = current
-        return try { requestOnce(addresses[first], method, path, body, installId, quick) } catch (e: java.io.IOException) {
+        return try { requestOnce(addresses[first], method, path, body, installId, quick, hold, up) } catch (e: java.io.IOException) {
             if (!Net.retryable(e)) throw e
             Thread.sleep(if (quick) 1000L else 2500L)
-            requestOnce(addresses[other(first)], method, path, body, installId, quick).also { current = other(first) }
+            requestOnce(addresses[other(first)], method, path, body, installId, quick, hold, up).also { current = other(first) }
         }
     }
 
-    private fun requestOnce(base: String, method: String, path: String, body: JSONObject?, installId: String, quick: Boolean): Pair<Int, String> {
+    private fun requestOnce(base: String, method: String, path: String, body: JSONObject?, installId: String, quick: Boolean, hold: Int = 0, up: Boolean = false): Pair<Int, String> {
         val c = (java.net.URL(base + path).openConnection() as HttpURLConnection).apply {
-            requestMethod = method; connectTimeout = if (quick) 5000 else 15000; readTimeout = if (quick) 6000 else 60000; doOutput = body != null
+            requestMethod = method; connectTimeout = if (quick) 5000 else 15000; readTimeout = (if (hold > 0) 4000 else if (quick) 6000 else if (up) 20000 else 60000) + hold * 1000; doOutput = body != null
             setRequestProperty("Content-Type", "application/json")
             setRequestProperty("X-App-Token", TOKEN)
             setRequestProperty("X-Install-Id", installId)
@@ -94,6 +113,7 @@ object Server {
             if (tester) setRequestProperty("X-Tester", "1")
             if (Guides.incognito) setRequestProperty("X-Incognito", "1")   // v0.174 (server 1.29): the answer is not kept for the next person who asks the same
         }
+        if (up) onItsWay = c
         if (body != null) c.outputStream.use { it.write(body.toString().toByteArray()) }
         val code = c.responseCode
         val text = ((if (code in 200..299) c.inputStream else c.errorStream)?.bufferedReader()?.readText()) ?: ""
@@ -233,28 +253,29 @@ object Server {
     } catch (e: Exception) { AdState(false) }
 
     // ---- Live help: the phone sends its screen as boxes of words and gets the helper's newest point ----
-    class LiveStart(val ok: Boolean, val id: String = "", val key: String = "", val url: String = "", val message: String = "", val ring: Boolean = false)   // ring: the helper's page draws the ring itself (server 1.29.0)
+    class LiveStart(val ok: Boolean, val id: String = "", val key: String = "", val url: String = "", val message: String = "", val ring: Boolean = false, val same: Boolean = false)   // ring: the helper's page draws the ring itself (server 1.29.0)
     fun liveStart(installId: String): LiveStart = try {
         val (code, text) = post("/live/start", JSONObject().put("app", App.name), installId)   // v0.183: which app the helper's page names
-        if (code in 200..299) JSONObject(text).let { LiveStart(true, it.getString("id"), it.getString("key"), it.getString("url"), ring = it.optInt("ring") == 1) }
+        if (code in 200..299) JSONObject(text).let { LiveStart(true, it.getString("id"), it.getString("key"), it.getString("url"), ring = it.optInt("ring") == 1, same = it.optInt("same") == 1) }
         else LiveStart(false, message = problem(code, text, "/live"))
     } catch (e: Exception) { LiveStart(false, message = "No connection. Please check your internet and try again.") }
 
-    class LiveReply(val ok: Boolean, val ended: Boolean = false, val helper: Boolean = false, val point: JSONObject? = null)
+    class LiveReply(val ok: Boolean, val ended: Boolean = false, val helper: Boolean = false, val point: JSONObject? = null, val again: Boolean = false)   // again: the server has the picture no more
     // pic: v0.177, the picture that goes with this screen (WebP or JPEG, in base64). It gets more time than the words.
-    fun liveScreen(id: String, key: String, screen: JSONObject?, lastPoint: Int, installId: String, pic: String = "", wait: Double = 0.0): LiveReply = try {
+    fun liveScreen(id: String, key: String, screen: JSONObject?, lastPoint: Int, installId: String, pic: String = "", wait: Double = 0.0, same: Boolean = false, coming: Boolean = false, seq: Int = 0, took: Long = 0L): LiveReply = try {
         val b = JSONObject().put("key", key).put("last_point", lastPoint)
         if (screen != null) b.put("screen", screen)
         if (pic.isNotEmpty()) b.put("pic", pic)
+        if (same) b.put("same", true); if (coming) b.put("coming", true); if (seq > 0) b.put("seq", seq); if (took > 0) b.put("took", took)   // 0.9 (server 1.30.0)
         if (wait > 0) b.put("wait", wait)   // v0.179 (server 1.28.4)
         if (Live.shown > 0) b.put("shown", Live.shown)   // v0.180 (server 1.28.5)
-        val (code, text) = post("/live/$id/screen", b, installId, quick = pic.isEmpty())
+        val (code, text) = post("/live/$id/screen", b, installId, quick = pic.isEmpty(), hold = wait.toInt(), up = pic.isNotEmpty())
         when {
-            code in 200..299 -> JSONObject(text).let { LiveReply(true, false, it.optBoolean("helper"), it.optJSONObject("point")) }
+            code in 200..299 -> JSONObject(text).let { LiveReply(true, false, it.optBoolean("helper"), it.optJSONObject("point"), it.optInt("again") == 1) }
             code == 404 || code == 403 -> LiveReply(false, ended = true)
             else -> LiveReply(false)
         }
-    } catch (e: Exception) { LiveReply(false) }
+    } catch (e: Exception) { race(8000); LiveReply(false) }
 
     // v0.180 (server 1.28.5): the person being helped answers. true: the helper has it; false: not this time; null: live help is over
     fun liveAnswer(id: String, key: String, installId: String, say: String = "", voice: ByteArray? = null, speaking: Boolean = false): Boolean? = try {

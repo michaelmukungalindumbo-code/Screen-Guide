@@ -112,7 +112,7 @@ class HelpHome : Activity() {
         window.insetsController?.setSystemBarsAppearance(if (dark) 0 else both, both)
     }
     override fun onWindowFocusChanged(on: Boolean) { super.onWindowFocusChanged(on); if (on) bars() }
-    override fun onResume() { super.onResume(); drawn = ""; tick.run(); if (enabled()) asked?.let { asked = null; it() } }
+    override fun onResume() { super.onResume(); Server.race(); drawn = ""; tick.run(); if (enabled()) asked?.let { asked = null; it() } }
     override fun onPause() { super.onPause(); ui.removeCallbacks(tick) }
     override fun onDestroy() { panel?.dismiss(); ui.removeCallbacksAndMessages(null); super.onDestroy() }
     private val tick = object : Runnable { override fun run() { val now = state(); if (now != drawn) build(now); ui.removeCallbacks(this); ui.postDelayed(this, 700) } }
@@ -314,12 +314,12 @@ class HelpHome : Activity() {
         }
         busy = true; note = ""; wanted = null; Helpers.now = o?.number ?: ""; Helpers.choosing = true; val my = ++turn; again()
         Thread {
-            val iid = Server.installId(this); val r = Server.liveStart(iid)
+            Server.race(); val iid = Server.installId(this); val r = Server.liveStart(iid)
             runOnUiThread {
                 if (my != turn) { if (r.ok) Thread { Server.liveEnd(r.id, r.key, iid) }.start(); return@runOnUiThread }   // they tapped Stop before it was made
                 busy = false; note = if (r.ok) "" else r.message
                 if (r.ok) {
-                    Guides.active = null; Teach.on = false; Live.start(r.id, r.key, r.url, show); Live.ringThere = r.ring; Live.sending = System.currentTimeMillis()
+                    Guides.active = null; Teach.on = false; Live.start(r.id, r.key, r.url, show); Live.ringThere = r.ring; Live.sameThere = r.same; Live.sending = System.currentTimeMillis()
                     if (agreed != null) try { ScreenShare.start(this, agreed.first, agreed.second) } catch (_: Exception) { Live.pictures = false }
                     Stats.inc(this, "live_started"); if (show) Stats.inc(this, "live_pictures")
                     if (!isFinishing) wanted?.let { send(it) }

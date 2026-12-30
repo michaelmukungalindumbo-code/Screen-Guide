@@ -5,9 +5,19 @@ package zm.screenguide
 // before a picture leaves the phone, and when a new one is worth its data.
 object LiveShot {
     const val WIDTH = 540; const val QUALITY = 50
+    // 0.9 (the owner, 30 Dec, on MTN and Airtel: "the response time is taking forever"): on a weak network a picture of 50 KB was on its way for four to eight
+    // seconds. Now it is as small as the network needs: a third of that, and the words on it can still be read. took: how long the last one was on its way.
+    val SIZES = listOf(WIDTH to QUALITY, 420 to 38, 320 to 28, 260 to 22)
+    const val FIRST = 1; const val SLOW_NET = 2500L; const val GIVE_UP = 15_000L
+    fun size(now: Int, took: Long) = (if (took > 6000) now + 2 else if (took > SLOW_NET) now + 1 else if (took < 900) now - 1 else now).coerceIn(0, SIZES.lastIndex)
+    // A new page, and its picture will take a while: its words go first (a tenth of it), so that the helper can already point. took 0: not known yet
+    fun wordsFirst(took: Long, drawn: Set<String>?, now: Set<String>) = (took == 0L || took > SLOW_NET) && now.isNotEmpty() && (drawn == null || !samePage(drawn, now))
+    // Only our own ring is new, and the helper's page draws that itself: the picture they have is still right
+    fun still(clean: Boolean, wasClean: Boolean, newWords: Boolean, was: IntArray?, now: IntArray) = clean && wasClean && !newWords && !changed(was, now, emptyList())
+    fun part(v: Float) = Math.round(v.coerceIn(0f, 1f) * 10000) / 10000.0   // 0.0472, not 0.04722222313284874: the words were half as heavy as the picture
     const val EVERY_MS = 1000L                               // one picture a second at most
     const val HURRY_MS = 450L; const val SOON_MS = 350L      // v0.179: but the ring they asked for, or a new page, does not wait that long
-    const val WAIT_S = 3.0; const val HELD_MS = 700L         // the line to the server stays open this long; an older server answers sooner
+    const val WAIT_S = 5.0; const val HELD_MS = 700L         // the line to the server stays open this long; an older server answers sooner
     const val BUSY = 12; const val SLOW_MS = 3000L           // a video or a game: after 12 in a row, one every 3 seconds
     const val LOOK_MS = 4000L                                // the phone reported nothing: look anyway now and then
     const val MOST = 3000                                    // a page with more parts than this cannot be checked in time: no picture of it

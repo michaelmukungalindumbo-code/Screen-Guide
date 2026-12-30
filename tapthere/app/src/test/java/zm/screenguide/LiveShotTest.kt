@@ -104,6 +104,23 @@ class LiveShotTest {
         val tight = LiveShot.ink(page(300, 40, 0xFFFFFF, intArrayOf(0, 0, 60, 40, 0x000000)), 300)!!.pieces.single(); assertTrue("words up to the edge: ${tight.toList()}", tight[0] - 2 <= 0 && tight[1] - 2 <= 0 && tight[3] + 2 >= 40)
         assertEquals("nothing there", 0, LiveShot.ink(page(200, 40, 0xFFFFFF), 200)!!.pieces.size)
     }
+    // 0.9 (the owner, 30 Dec, MTN and Airtel: "the response time is taking forever")
+    @Test fun asSmallAsTheNetworkNeeds() {
+        assertEquals("good enough: it stays", 1, LiveShot.size(1, 1500)); assertEquals("quick: a better picture", 0, LiveShot.size(1, 400)); assertEquals(0, LiveShot.size(0, 400))
+        assertEquals("slow", 2, LiveShot.size(1, 3000)); assertEquals("very slow: two at once", 3, LiveShot.size(1, 9000)); assertEquals(3, LiveShot.size(3, 60000)); assertEquals("not known yet", 1, LiveShot.FIRST)
+        assertTrue("each one is smaller, and the words can still be read", LiveShot.SIZES.zipWithNext().all { (a, b) -> a.first > b.first && a.second > b.second } && LiveShot.SIZES.last().first >= 260); assertEquals(LiveShot.WIDTH, LiveShot.SIZES[0].first)
+    }
+    @Test fun theWordsGoFirst() {
+        val a = (1..10).map { "row $it" }.toSet(); val b = (1..10).map { "other $it" }.toSet()
+        assertTrue("nothing is known of the network yet", LiveShot.wordsFirst(0, null, a)); assertTrue("slow, and a new page", LiveShot.wordsFirst(3000, a, b))
+        assertFalse("a quick network: the picture is there as soon", LiveShot.wordsFirst(1200, a, b)); assertFalse("the same page: they have its picture", LiveShot.wordsFirst(3000, a, a - "row 1" + "row one")); assertFalse("no words", LiveShot.wordsFirst(3000, a, emptySet()))
+    }
+    @Test fun noNewPictureForOurOwnRing() {
+        val t = IntArray(LiveShot.TW * LiveShot.TH) { it % 200 }; val moved = IntArray(t.size) { t[(it + 70) % t.size] }
+        assertTrue(LiveShot.still(true, true, false, t, t.copyOf())); assertFalse("another page", LiveShot.still(true, true, false, t, moved)); assertFalse("a word changed, too small to see here", LiveShot.still(true, true, true, t, t.copyOf()))
+        assertFalse("our ring is in the picture", LiveShot.still(false, true, false, t, t.copyOf())); assertFalse("it was in the one before", LiveShot.still(true, false, false, t, t.copyOf())); assertFalse("none before", LiveShot.still(true, true, false, null, t))
+    }
+    @Test fun placesAreShort() { assertEquals("0.0472", LiveShot.part(34f / 720f).toString()); assertEquals("1.0", LiveShot.part(1.2f).toString()); assertEquals("0.0", LiveShot.part(-3f).toString()) }
     @Test fun theSamePlaceSeenTwice() {
         val a = IntArray(400) { it % 200 }; assertTrue(LiveShot.matches(a, a.copyOf())); assertTrue("a little lighter", LiveShot.matches(a, IntArray(400) { a[it] + 4 }))
         assertFalse("the page moved in between", LiveShot.matches(a, IntArray(400) { a[(it + 60) % 400] })); assertFalse(LiveShot.matches(a, IntArray(399))); assertFalse(LiveShot.matches(IntArray(0), IntArray(0)))

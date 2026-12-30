@@ -944,6 +944,29 @@ class LiveGuideTest {
             Live.windowIs = { android.graphics.Bitmap.createBitmap(app.width, app.height, android.graphics.Bitmap.Config.ARGB_8888).apply { eraseColor(0xFF3355AA.toInt()) } }; chatApp("contact"); waitFor("the contact as it is, with our buttons") { sent.last().contains("Voice call") && !sent.last().contains("clean") }; Thread.sleep(2500); buttonsWhole("beside the call button"); assertFalse(near(px(last(), dev.displayWidth / 2, dev.displayHeight / 2), 0x3355AA))
         } finally { Live.windowIs = null; Live.ringThere = false; Server.standIn = null; Live.stop(); Thread.sleep(2500) }
     }
+    // 0.9 (the owner, 30 Dec: "I tried using independent mobile networks, MTN and Airtel, the response time is taking forever"): each picture is three seconds and more on its way
+    @Test fun aWeakNetwork() {
+        sent.clear(); pics.clear(); helperThere = false; point = null; pointNo = 0; Guides.active = null; Guides.setLang(ctx, "en"); var slow = 3200L
+        class Got(val at: Long, val kind: String, val app: String, val wide: Int, val seq: Int, val took: Int)
+        val got = java.util.Collections.synchronizedList(ArrayList<Got>())
+        Server.standIn = { _, body ->
+            val s = body?.optJSONObject("screen"); val p = body?.optString("pic").orEmpty(); val at = System.currentTimeMillis()
+            if (s != null) { val wide = if (p.isEmpty()) 0 else android.util.Base64.decode(p, 0).let { android.graphics.BitmapFactory.decodeByteArray(it, 0, it.size).width }
+                got.add(Got(at, if (p.isNotEmpty()) "picture" else if (body.optBoolean("coming")) "words" else "other", s.toString(), wide, body.optInt("seq"), body.optInt("took"))); if (p.isNotEmpty()) { pics.add(p); Thread.sleep(slow) } }
+            200 to JSONObject().put("helper", helperThere).put("point", point ?: JSONObject.NULL).toString()
+        }
+        fun list() = got.toList(); fun since(t: Long, kind: String, word: String) = list().firstOrNull { it.at >= t && it.kind == kind && it.app.contains(word) }
+        try {
+            chatApp("filesmany"); Live.start("t13", "k", "https://example.org/live/t13", true); Live.sameThere = true; helperThere = true; waitFor("two pictures", 25000) { list().count { it.kind == "picture" } >= 2 }
+            assertTrue("nothing is known of the network yet: the words are there at once, then the picture", list().first().kind == "words" && list().first { it.kind == "picture" }.wide == LiveShot.SIZES[LiveShot.FIRST].first)
+            Thread.sleep(3500); val t = System.currentTimeMillis(); chatApp("contact"); waitFor("its picture", 20000) { since(t, "picture", "Voice call") != null }; keep("live-95-a-small-picture")
+            val w = since(t, "words", "Voice call"); val p = since(t, "picture", "Voice call")!!; assertNotNull("the words of the new page: ${list().map { it.kind }}", w); assertTrue("before its picture", w!!.at < p.at && w.seq < p.seq)
+            assertTrue("smaller: ${p.wide}", p.wide <= LiveShot.SIZES[2].first); assertTrue("the server hears how slow it is: ${p.took}", p.took >= 3000); assertFalse("short numbers", Regex("0\\.\\d{6}").containsMatchIn(p.app))
+            // The network is quick again: better pictures, and no words before them
+            slow = 0L; for (page in listOf("filesmany", "contact", "filesmany", "contact")) { chatApp(page); Thread.sleep(3000) }
+            val t2 = System.currentTimeMillis(); chatApp("filesmany"); waitFor("a better picture", 20000) { since(t2, "picture", "Recording") != null }; assertTrue("as good as before: ${since(t2, "picture", "Recording")!!.wide}", since(t2, "picture", "Recording")!!.wide >= 420); assertTrue("no words before it", since(t2, "words", "Recording") == null)
+        } finally { Live.sameThere = false; Server.standIn = null; Live.stop(); Thread.sleep(2500) }
+    }
     // v0.183 (the owner, 30 Dec: "just incase a user needs to type something instead of speaking")
     @Test fun typingToTheHelper() {
         sent.clear(); helperThere = true; point = null; pointNo = 0; Guides.active = null; Guides.setLang(ctx, "en")

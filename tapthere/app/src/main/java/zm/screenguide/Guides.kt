@@ -778,6 +778,7 @@ object Live {
     @Volatile var started = 0L
     @Volatile var came = false      // somebody has opened the link (v0.171)
     @Volatile var ringThere = false // Ngeya 0.7: the helper's page draws the ring itself, so the picture can do without ours
+    @Volatile var sameThere = false // 0.9 (server 1.30.0): the picture need not come again for our ring, and the words of a new page may come before it
     @Volatile internal var windowIs: (() -> android.graphics.Bitmap?)? = null   // for LiveGuideTest (GitHub's phone is Android 11, which cannot give the app's window alone). Always null in the app.
     @Volatile var pictures = false  // v0.177: they chose to show their screen itself, this time
     // v0.180: the panel to answer the helper is open (AnswerActivity), or was a moment ago: no picture of it, and nothing of ours in front of it

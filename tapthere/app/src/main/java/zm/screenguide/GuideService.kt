@@ -828,6 +828,8 @@ class GuideService : AccessibilityService(), TextToSpeech.OnInitListener {
 
     // v0.177: the screen as a picture (LiveShot), when they chose that
     @Volatile private var liveDirty = true; private var livePicBusy = false; private var liveShotAt = 0L; private var liveInARow = 0; private var liveFails = 0; private var liveHid = false; private var liveToldNo = false
+    // 0.9: how the network is (how long the last picture took, how small they are now, since when one is on its way), and what of this page the helper has already
+    @Volatile private var liveTook = 0L; private var liveSmall = LiveShot.FIRST; @Volatile private var liveUpAt = 0L; private val liveSeq = java.util.concurrent.atomic.AtomicInteger(); private var livePicClean = false; private var liveDrawn: Set<String>? = null
     private var liveThumb: IntArray? = null; private var liveOurs = ""; private var livePicText: String? = null; private var livePlace: Set<String>? = null
 
     private fun liveEvent(e: AccessibilityEvent) {
@@ -955,12 +957,13 @@ class GuideService : AccessibilityService(), TextToSpeech.OnInitListener {
             val snap = if (!liveBusy || Live.pictures) try { liveSnapshot() } catch (e: Exception) { null } else null
             val text = snap?.toString()
             val pics = livePics() && Live.helper && snap != null && !snap.optBoolean("private") && liveFails < LiveShot.TRIES
-            if (pics) livePicture(lid, snap!!, text!!)
+            if (liveUpAt > 0 && System.currentTimeMillis() - liveUpAt > LiveShot.GIVE_UP) { liveUpAt = 0L; Server.giveUp() }
+            if (pics) { liveWords(lid, snap!!); livePicture(lid, snap, text!!) }
             if (!liveBusy) {
                 // v0.171: nothing leaves this phone, and no data is used for it, until somebody has opened the link
                 val send = if (Live.helper && text != null && text != liveLastSent && !pics) snap else null
                 if (send != null) {   // the picture before is not what the helper sees now
-                    liveLastSent = text; livePicText = null; liveThumb = null; liveHid = send.optBoolean("private")
+                    liveLastSent = text; livePicText = null; liveThumb = null; liveDrawn = null; livePicClean = false; liveHid = send.optBoolean("private")
                     if (liveHid) { liveBase = null; liveStuck = emptyList() }
                 }
                 if (send != null || !liveHeld || liveTold < Live.shown) livePoll(lid, send)   // a screen to send does not wait for the open line, nor does "they see your ring"
@@ -975,15 +978,15 @@ class GuideService : AccessibilityService(), TextToSpeech.OnInitListener {
         val wait = if (livePics() && Live.helper && send == null && !(liveHeld && liveTold < Live.shown)) LiveShot.WAIT_S else 0.0
         liveAskedAt = System.currentTimeMillis(); liveTold = Live.shown
         if (wait > 0) liveHeld = true else liveBusy = true
-        val key = Live.key; val last = Live.lastPoint; val iid = Server.installId(this); val from = System.currentTimeMillis()
+        val key = Live.key; val last = Live.lastPoint; val iid = Server.installId(this); val from = System.currentTimeMillis(); val n = if (send != null) liveSeq.incrementAndGet() else 0
         Thread {
-            val r = Server.liveScreen(lid, key, send, last, iid, wait = wait)
+            val r = Server.liveScreen(lid, key, send, last, iid, wait = wait, seq = n)
             handler.post {
                 if (wait > 0) liveHeld = false else liveBusy = false
                 if (Live.id != lid) return@post
                 if (r.ended) { liveStop(false, "Live help has ended."); return@post }
                 if (!r.ok) { if (send != null) liveLastSent = null; liveTold = 0; return@post }
-                if (r.helper != Live.helper) { Live.helper = r.helper; if (r.helper) { liveLastSent = null; livePicText = null; liveThumb = null; liveHid = false; liveSoon(0) }; liveHere() }
+                if (r.helper != Live.helper) { Live.helper = r.helper; if (r.helper) { liveLastSent = null; livePicText = null; liveThumb = null; liveDrawn = null; livePicClean = false; liveHid = false; liveSoon(0) }; liveHere() }
                 val p = r.point
                 if (p != null && p.optInt("id") > Live.lastPoint) { Live.lastPoint = p.optInt("id"); showLivePoint(p) }
                 if (wait > 0 && Live.helper && (p != null || System.currentTimeMillis() - from > LiveShot.HELD_MS)) livePoll(lid, null)   // an older server does not wait: at the next look, then
@@ -1077,6 +1080,7 @@ class GuideService : AccessibilityService(), TextToSpeech.OnInitListener {
         val px = IntArray(LiveShot.PW * LiveShot.PH); Bitmap.createScaledBitmap(Bitmap.createBitmap(b, l, t, w, h), LiveShot.PW, LiveShot.PH, true).getPixels(px, 0, LiveShot.PW, 0, 0, LiveShot.PW, LiveShot.PH); return grey(px)
     }
     private fun liveItems(o: JSONObject): List<String> = o.optJSONArray("items")?.let { a -> (0 until a.length()).map { a.getJSONObject(it).let { x -> x.optString("k") + "|" + x.optDouble("x") + "|" + x.optDouble("y") } } } ?: emptyList()
+    private fun liveNames(o: JSONObject): Set<String> = o.optJSONArray("items")?.let { a -> (0 until a.length()).map { a.getJSONObject(it).let { x -> x.optString("t") + "|" + x.optDouble("x") + "|" + x.optDouble("y") } }.toSet() } ?: emptySet()
     // The words of the screen as it is at this moment, and where our own things are, asked from another thread
     private fun liveNow(): Pair<JSONObject, List<Rect>>? {
         val got = java.util.concurrent.LinkedBlockingQueue<java.util.Optional<Pair<JSONObject, List<Rect>>>>()
@@ -1144,13 +1148,23 @@ class GuideService : AccessibilityService(), TextToSpeech.OnInitListener {
         }
         c.drawRoundRect(r.left * f - 1, r.top * f - 1, r.right * f + 1, r.bottom * f + 1, 6f, 6f, p)
     }
+    // 0.9: on a slow network the words of a new page go before its picture. Never from a private page, or a menu over one (liveHid): that is known only when a picture is made.
+    private fun liveWords(lid: String, snap: JSONObject) {
+        if (!Live.sameThere || liveHid) return
+        val now = liveNames(snap); if (!LiveShot.wordsFirst(liveTook, liveDrawn, now)) return
+        liveDrawn = now; livePicClean = false; val key = Live.key; val last = Live.lastPoint; val iid = Server.installId(this); val n = liveSeq.incrementAndGet()
+        Thread {
+            val r = Server.liveScreen(lid, key, snap, last, iid, coming = true, seq = n)
+            handler.post { val p = r.point; if (Live.id == lid && p != null && p.optInt("id") > Live.lastPoint) { Live.lastPoint = p.optInt("id"); showLivePoint(p) } }
+        }.start()
+    }
     private fun livePicture(lid: String, snap: JSONObject, text: String) {
         val now = System.currentTimeMillis()
         val own = liveOurs(); val ours = "${Guides.onRing}|${Guides.onCard}|$own"; val words = text != livePicText
         val gap = if ((ours != liveOurs || words) && liveInARow < LiveShot.BUSY && Build.VERSION.SDK_INT != 30) LiveShot.HURRY_MS else LiveShot.gap(liveInARow)   // Android 11 itself gives one picture a second
         if (livePicBusy || now - liveShotAt < gap) return
         if (!liveDirty && !words && ours == liveOurs && now - liveShotAt < LiveShot.LOOK_MS) return
-        livePicBusy = true; liveDirty = false; liveShotAt = now
+        livePicBusy = true; liveDirty = false; liveShotAt = now; val seq = liveSeq.incrementAndGet(); val prev = liveThumb; val wasClean = livePicClean; val (wide, good) = LiveShot.SIZES[liveSmall]; var still = false; var took = 0L
         val (sw, sh) = liveSize(); val was = if (ours == liveOurs && !words) liveThumb else null
         val mine = onScreen(listOf(labelBox, controls, dbg, ring, swipe)).map { intArrayOf(it.left * LiveShot.TW / sw - 1, it.top * LiveShot.TH / sh - 1, it.right * LiveShot.TW / sw + 1, it.bottom * LiveShot.TH / sh + 1) }
         val ourAll = if (Live.ringThere) onScreen(listOf(labelBox, controls, dbg, ring, swipe, infoCard)) else null; val ringAt = Guides.onRing?.let { Rect(it) }
@@ -1186,18 +1200,22 @@ class GuideService : AccessibilityService(), TextToSpeech.OnInitListener {
                     val px = IntArray(LiveShot.TW * LiveShot.TH); Bitmap.createScaledBitmap(show, LiveShot.TW, LiveShot.TH, true).getPixels(px, 0, LiveShot.TW, 0, 0, LiveShot.TW, LiveShot.TH)
                     val t = grey(px); thumb = t
                     if (!LiveShot.changed(was, t, mine)) { same = true; return@let }
-                    val o = java.io.ByteArrayOutputStream(); show.compress(if (Build.VERSION.SDK_INT >= 30) Bitmap.CompressFormat.WEBP_LOSSY else @Suppress("DEPRECATION") Bitmap.CompressFormat.WEBP, LiveShot.QUALITY, o)
+                    if (Live.sameThere && LiveShot.still(clean, wasClean, words, prev, t)) { still = true; return@let }
+                    val o = java.io.ByteArrayOutputStream(); (if (wide < LiveShot.WIDTH) Bitmap.createScaledBitmap(show, wide, show.height * wide / LiveShot.WIDTH, true) else show).compress(if (Build.VERSION.SDK_INT >= 30) Bitmap.CompressFormat.WEBP_LOSSY else @Suppress("DEPRECATION") Bitmap.CompressFormat.WEBP, good, o)
                     pic = android.util.Base64.encodeToString(o.toByteArray(), android.util.Base64.NO_WRAP)
                 }
             } catch (_: Exception) { } catch (_: OutOfMemoryError) { }
             if (hidden && hid) same = true   // they know already
             // Without our own ring in the picture, the page is told where it is
-            val send = if (!clean) fresh else JSONObject(fresh.toString()).put("clean", true).apply { ringAt?.let { put("ring", JSONArray().put(it.left / sw.toDouble()).put(it.top / sh.toDouble()).put(it.width() / sw.toDouble()).put(it.height() / sh.toDouble())) } }
-            val r = if (same) null else if (hidden) Server.liveScreen(lid, key, JSONObject().put("private", true).put("app", snap.optString("app")), last, iid)
-                else if (pic.isNotEmpty() && Live.id == lid && Live.pictures) Server.liveScreen(lid, key, send, last, iid, pic) else null
+            val send = if (!clean) fresh else JSONObject(fresh.toString()).put("clean", true).apply { ringAt?.let { put("ring", JSONArray().put(LiveShot.part(it.left / sw.toFloat())).put(LiveShot.part(it.top / sh.toFloat())).put(LiveShot.part(it.width() / sw.toFloat())).put(LiveShot.part(it.height() / sh.toFloat()))) } }
+            val r = if (same) null else if (hidden) Server.liveScreen(lid, key, JSONObject().put("private", true).put("app", snap.optString("app")), last, iid, seq = liveSeq.incrementAndGet())
+                else if (still && Live.id == lid) Server.liveScreen(lid, key, send, last, iid, same = true, seq = seq)
+                else if (pic.isNotEmpty() && Live.id == lid && Live.pictures) { val from = System.currentTimeMillis(); liveUpAt = from; Server.liveScreen(lid, key, send, last, iid, pic, seq = seq, took = liveTook).also { took = System.currentTimeMillis() - from; liveUpAt = 0L } } else null
             handler.post {
                 livePicBusy = false
                 if (Live.id != lid) return@post
+                if (took > 0) { liveTook = if (r?.ok == true) took else maxOf(took, LiveShot.SLOW_NET + 1); liveSmall = LiveShot.size(liveSmall, liveTook); if (took > 2 * LiveShot.SLOW_NET) Server.race() }
+                if (r?.again == true) { livePicClean = false; liveThumb = null; livePicText = null; liveDirty = true; liveSoon(LiveShot.HURRY_MS); return@post }
                 if (hidden) { liveBase = null; liveStuck = emptyList() } else { newBase?.let { liveBase = it }; newStuck?.let { liveStuck = it }; nowLoose?.let { liveLoose = it } }
                 if (same) { liveInARow = 0; liveFails = 0; return@post }
                 if (r == null && Live.answering) { liveDirty = true; livePicText = null; return@post }   // v0.180: not a picture that did not work
@@ -1208,6 +1226,7 @@ class GuideService : AccessibilityService(), TextToSpeech.OnInitListener {
                     liveSoon(LiveShot.HURRY_MS); return@post
                 }
                 liveHid = hidden; liveFails = 0; liveInARow++; livePicText = if (hidden) null else fresh.toString(); liveThumb = thumb; liveOurs = ours; liveLastSent = null
+                if (hidden || liveSeq.get() == seq) { livePicClean = clean && !hidden; liveDrawn = if (hidden) null else liveNames(fresh) } else livePicText = null   // the words of the next page went meanwhile: its picture now
                 r.point?.let { p -> if (p.optInt("id") > Live.lastPoint) { Live.lastPoint = p.optInt("id"); showLivePoint(p) } }
             }
         }.start()
@@ -1266,8 +1285,7 @@ class GuideService : AccessibilityService(), TextToSpeech.OnInitListener {
             val k = when { sw0 -> if (n.isChecked) "on" else "off"; box -> "box"; tappable(n) -> "tap"; else -> "text" }
             if (k == "tap") { r.set(liveWhole(n, r)); if (!whole.add(LiveLook.clean(t, 120) + r.toShortString())) continue }   // 0.6: the picture and the words of one button are one thing to tap
             items.put(JSONObject().put("t", LiveLook.clean(t, 120)).put("k", k)   // v0.176: long numbers do not leave the phone at all
-                .put("x", (r.left / sw).coerceIn(0f, 1f).toDouble()).put("y", (r.top / sh).coerceIn(0f, 1f).toDouble())
-                .put("w", (r.width() / sw).coerceIn(0f, 1f).toDouble()).put("h", (r.height() / sh).coerceIn(0f, 1f).toDouble()))
+                .put("x", LiveShot.part(r.left / sw)).put("y", LiveShot.part(r.top / sh)).put("w", LiveShot.part(r.width() / sw)).put("h", LiveShot.part(r.height() / sh)))
         }
         return JSONObject().put("app", if (isHome(pkg)) "Home screen" else name).put("ratio", (sh / sw).toDouble()).put("items", items)
     }
@@ -1445,6 +1463,7 @@ class GuideService : AccessibilityService(), TextToSpeech.OnInitListener {
         handler.removeCallbacks(liveRun); handler.removeCallbacks(liveLook); handler.removeCallbacks(liveNoteGone)
         if (liveOwnSaid || liveJoinCard) hideInfo()
         liveJoinCard = false
+        liveTook = 0L; liveSmall = LiveShot.FIRST; liveUpAt = 0L; livePicClean = false; liveDrawn = null
         livePicBusy = false; liveThumb = null; liveBase = null; liveStuck = emptyList(); livePicText = null; livePlace = null; liveOurs = ""; liveDirty = true; liveInARow = 0; liveFails = 0; liveShotAt = 0L; liveHid = false; liveToldNo = false
         liveRunning = false; liveBusy = false; liveHeld = false; liveLastSent = null; livePoint = null; liveSaid = ""; liveOwnSaid = false
         if (liveHeard != null) hush(); liveVoiceFile().delete()

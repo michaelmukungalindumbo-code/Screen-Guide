@@ -62,6 +62,19 @@ class RelayFallbackTest {
         assertEquals(1, slowHits.get()); assertEquals(0, otherHits.get()); assertEquals(0, Server.current)
     }
 
+    // 0.9 (30 Dec, MTN and Airtel: "the response time is taking forever"): a network can also be slow, or silent, on one of the two ways
+    @Test fun theQuickerWayIsUsed() {
+        fun after(want: Int) { val end = System.currentTimeMillis() + 5000; while (Server.current != want && System.currentTimeMillis() < end) Thread.sleep(20); assertEquals(want, Server.current) }
+        Server.addresses = listOf(answering("slow", AtomicInteger(), waitMs = 1500), answering("quick", AtomicInteger())); Server.current = 0; Server.raceAgain(); Server.race(); after(1); Thread.sleep(1800); assertEquals("the first one stays", 1, Server.current)
+        Server.addresses = listOf(answering("a", AtomicInteger()), refused()); Server.race(); Thread.sleep(500); assertEquals("not again so soon", 1, Server.current); Server.raceAgain(); Server.race(); after(0)
+        Server.addresses = listOf(refused(), refused()); Server.raceAgain(); Server.race(); Thread.sleep(500); assertEquals("no network: as it was", 0, Server.current)
+    }
+
+    @Test fun theLineIsHeldAsLongAsTheServerHoldsIt() {
+        Server.addresses = listOf(answering("held", AtomicInteger(), waitMs = 7000), refused()); Server.current = 0
+        assertEquals(Pair(200, "held"), Server.request("POST", "/live/x/screen", org.json.JSONObject(), "test", quick = true, hold = 5))
+    }
+
     @Test fun theRelayAddress() {
         assertTrue(Server.RELAY, Regex("^https://screenguide-relay\\.[a-z0-9-]+\\.workers\\.dev$").matches(Server.RELAY))
         assertEquals(listOf("https://screen-guide-server.onrender.com", Server.RELAY), Server.addresses)
