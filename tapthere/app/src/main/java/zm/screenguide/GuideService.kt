@@ -1211,7 +1211,7 @@ class GuideService : AccessibilityService(), TextToSpeech.OnInitListener {
             val send = if (!clean) fresh else JSONObject(fresh.toString()).put("clean", true).apply { ringAt?.let { put("ring", JSONArray().put(LiveShot.part(it.left / sw.toFloat())).put(LiveShot.part(it.top / sh.toFloat())).put(LiveShot.part(it.width() / sw.toFloat())).put(LiveShot.part(it.height() / sh.toFloat()))) } }
             val r = if (same) null else if (hidden) Server.liveScreen(lid, key, JSONObject().put("private", true).put("app", snap.optString("app")), last, iid, seq = liveSeq.incrementAndGet())
                 else if (sameShot && Live.id == lid) Server.liveScreen(lid, key, send, last, iid, same = true, seq = seq)
-                else if (pic.isNotEmpty() && Live.id == lid && Live.pictures) { val from = System.currentTimeMillis(); liveUpAt = from; Server.liveScreen(lid, key, send, last, iid, pic, seq = seq, took = liveTook).also { took = System.currentTimeMillis() - from; liveUpAt = 0L } } else null
+                else if (pic.isNotEmpty() && Live.id == lid && Live.pictures) { val from = System.currentTimeMillis(); liveUpAt = from; Server.liveScreen(lid, key, send, last, iid, pic, seq = seq, took = liveTook).also { took = maxOf(1L, System.currentTimeMillis() - from); liveUpAt = 0L } } else null
             handler.post {
                 livePicBusy = false
                 if (Live.id != lid) return@post

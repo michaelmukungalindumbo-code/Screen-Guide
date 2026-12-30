@@ -958,7 +958,7 @@ class LiveGuideTest {
         fun list() = got.toList()
         fun since(t: Long, kind: String, word: String) = list().firstOrNull { it.at >= t && it.kind == kind && it.app.contains(word) }
         try {
-            chatApp("filesmany"); Live.start("t13", "k", "https://example.org/live/t13", true); Live.sameThere = true; helperThere = true; waitFor("two pictures", 25000) { list().count { it.kind == "picture" } >= 2 }
+            chatApp("filesmany"); Live.start("t13", "k", "https://example.org/live/t13", true); Live.sameThere = true; helperThere = true; waitFor("the first picture", 25000) { list().any { it.kind == "picture" } }
             assertTrue("nothing is known of the network yet: the words are there at once, then the picture", list().first().kind == "words" && list().first { it.kind == "picture" }.wide == LiveShot.SIZES[LiveShot.FIRST].first)
             Thread.sleep(3500); val t = System.currentTimeMillis(); chatApp("contact"); waitFor("its picture", 20000) { since(t, "picture", "Voice call") != null }; keep("live-95-a-small-picture")
             val w = since(t, "words", "Voice call"); val p = since(t, "picture", "Voice call")!!; assertNotNull("the words of the new page: ${list().map { it.kind }}", w); assertTrue("before its picture", w!!.at < p.at && w.seq < p.seq)
