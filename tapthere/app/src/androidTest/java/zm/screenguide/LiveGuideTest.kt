@@ -955,7 +955,8 @@ class LiveGuideTest {
                 got.add(Got(at, if (p.isNotEmpty()) "picture" else if (body.optBoolean("coming")) "words" else "other", s.toString(), wide, body.optInt("seq"), body.optInt("took"))); if (p.isNotEmpty()) { pics.add(p); Thread.sleep(slow) } }
             200 to JSONObject().put("helper", helperThere).put("point", point ?: JSONObject.NULL).toString()
         }
-        fun list() = got.toList(); fun since(t: Long, kind: String, word: String) = list().firstOrNull { it.at >= t && it.kind == kind && it.app.contains(word) }
+        fun list() = got.toList()
+        fun since(t: Long, kind: String, word: String) = list().firstOrNull { it.at >= t && it.kind == kind && it.app.contains(word) }
         try {
             chatApp("filesmany"); Live.start("t13", "k", "https://example.org/live/t13", true); Live.sameThere = true; helperThere = true; waitFor("two pictures", 25000) { list().count { it.kind == "picture" } >= 2 }
             assertTrue("nothing is known of the network yet: the words are there at once, then the picture", list().first().kind == "words" && list().first { it.kind == "picture" }.wide == LiveShot.SIZES[LiveShot.FIRST].first)
