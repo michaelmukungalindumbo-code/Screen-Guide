@@ -171,6 +171,8 @@ object GuideLook {
         addView(TextView(c).apply {
             text = word; textSize = 12f; setTextColor(color); typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
             gravity = Gravity.CENTER; maxLines = 1; setPadding(0, dp(c, 3f), 0, 0); importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            // TapThere 0.2 (the owner's phone, 30 Dec, with larger letters: "Watchin"): a long word is made to fit, whole
+            val room = dp(c, 60f); val wide = paint.measureText(word); if (wide > room) setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, textSize * room / wide)
         })
         setOnClickListener { v -> v.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY); f() }
     }

@@ -820,6 +820,7 @@ class GuideService : AccessibilityService(), TextToSpeech.OnInitListener {
     private var liveLastSent: String? = null
     private var livePoint: JSONObject? = null; private var livePointAt = 0L; private var liveSaid = ""   // what the helper pointed at or wrote
     private var liveOwnSaid = false; private var liveOwnNow = false; private var liveOnBox = false
+    private var livePkg: String? = null; private var liveBoxIn = false; private var liveBoxBefore: Boolean? = null   // the app the ring is in; are they typing in the box it is on, and were they before?
     private var liveTaps: Boolean? = null   // what the helper meant can be tapped: the title "Display" of the next page is not it
 
     // v0.177: the screen as a picture (LiveShot), when they chose that
@@ -856,12 +857,14 @@ class GuideService : AccessibilityService(), TextToSpeech.OnInitListener {
             if (System.currentTimeMillis() - livePointAt > (if (p.optInt("voice") > 0 && mp == null) LiveVoice.NOTE_MS else LiveLook.CARD_MS)) { liveClear(); return }
             if (p.has("x")) {
                 val r = liveFind(p)
-                if (r != null) { liveGone = 0; ringRest = 0L; handler.removeCallbacks(ringBack); if (ring == null || r != lastTarget || ring?.visibility != View.VISIBLE) show(r); liveShown(p) }
-                else { hideRing(); if (++liveGone >= 12) { liveClear(); return } }   // about five seconds: they are somewhere else
+                if (r != null && LiveLook.inTheBox(liveBoxIn, liveBoxBefore, p.optString("say"))) { liveClear(); return }
+                if (r != null) { liveGone = 0; livePkg = liveFront() ?: livePkg; ringRest = 0L; handler.removeCallbacks(ringBack); if (ring == null || r != lastTarget || ring?.visibility != View.VISIBLE) show(r); liveShown(p) }
+                else { hideRing(); if (LiveLook.left(++liveGone, livePkg, liveFront(), packageName)) { liveClear(); return } }   // about five seconds, or at once when it opened another app
             }
             handler.removeCallbacks(this); handler.postDelayed(this, 400)
         }
     }
+    private fun liveFront(): String? = try { rootInActiveWindow?.packageName?.toString() } catch (_: Exception) { null }
     // Where on this screen is what the helper pointed at? null: not here
     private fun liveFind(p: JSONObject): Rect? {
         val root = rootInActiveWindow ?: return null; val (dw, dh) = liveSize()
@@ -877,6 +880,7 @@ class GuideService : AccessibilityService(), TextToSpeech.OnInitListener {
             x, y, x + (p.optDouble("w") * dw).toInt(), y + (p.optDouble("h") * dh).toInt(), liveTaps)
         if (i >= 0 && liveTaps == null) liveTaps = tappable(nodes[i]) || isSwitchLike(nodes[i])
         liveOnBox = nodes.getOrNull(i)?.let { isBox(it) } == true
+        liveBoxIn = liveOnBox && nodes[i].isFocused && (imeNow() ?: dh) < dh * 9 / 10; if (i >= 0 && liveBoxBefore == null) liveBoxBefore = liveBoxIn
         return rects.getOrNull(i)?.takeIf { !it.isEmpty && it.top < dh && it.bottom > 0 }
     }
     private fun isBox(n: AccessibilityNodeInfo) = n.className?.toString()?.contains("EditText") == true
@@ -962,7 +966,7 @@ class GuideService : AccessibilityService(), TextToSpeech.OnInitListener {
             val app = w.type == AccessibilityWindowInfo.TYPE_APPLICATION
             val root = w.root ?: if (app) return LiveSeen(LiveNo.NOT_NOW) else continue
             val pkg = root.packageName?.toString() ?: ""
-            if (pkg == packageName) return LiveSeen(if (Live.answering) LiveNo.NOT_NOW else LiveNo.PRIVATE)
+            if (pkg == packageName) return LiveSeen(if (Live.answering || Live.closing) LiveNo.NOT_NOW else LiveNo.PRIVATE)
             val nodes = ArrayList<AccessibilityNodeInfo>(); val q = ArrayDeque<AccessibilityNodeInfo>(); q.add(root)
             while (q.isNotEmpty()) {
                 if (nodes.size > LiveShot.MOST) return LiveSeen(LiveNo.NOT_NOW)
@@ -1120,12 +1124,14 @@ class GuideService : AccessibilityService(), TextToSpeech.OnInitListener {
         if (Live.answering) return null   // v0.180: our panel is in front; what is behind it, a moment later
         val root = rootInActiveWindow ?: return null
         val pkg = root.packageName?.toString() ?: return null
+        if (pkg == packageName && Live.closing) return null
         val name = screenName(pkg)
         val nodes = popupNodes() + candidates(root)
+        if (pkg == packageName) liveOwnNow = false
         if (pkg == packageName || sensitive(pkg, nodes)) return JSONObject().put("private", true).put("app", if (pkg == packageName) App.name else name)
         if (livePrivate(pkg, nodes, null, liveSize().second)) return JSONObject().put("private", true).put("app", name)   // v0.177: *115#, a page that asks for a PIN or shows a balance
         // v0.171: the link was opened on this phone itself: the screen would show inside itself, again and again
-        liveOwnNow = LiveLook.ownPage(nodes.map { txt(it) })
+        liveOwnNow = LiveLook.ownPage(nodes.map { txt(it) }, nodes.filter { it.className?.toString()?.contains("WebView") == true }.map { txt(it) })
         if (!liveOwnNow) liveOwnSaid = false else { liveOwn(); return JSONObject().put("private", true).put("app", "your own page") }
         val sw = liveSize().first.toFloat(); val sh = liveSize().second.toFloat()
         val items = JSONArray()
@@ -1147,12 +1153,14 @@ class GuideService : AccessibilityService(), TextToSpeech.OnInitListener {
 
     // quiet: the same again, after they answered: shown, but not said
     private fun showLivePoint(p: JSONObject, quiet: Boolean = false) {
+        if (!Live.came) { Live.came = true; Helpers.came(this) }   // only somebody who is there can point, write or speak
         if (Live.answering) { liveLater.add(p); return }   // v0.180: not in front of the panel, and no voice while they speak
         if (p.optInt("voice") > 0) { liveVoice(p, quiet); return }
         if (!quiet) { liveHeard = null; hush() }
         val l = Guides.lang
-        liveJoinCard = false; hideInfo(); livePlace = null; livePoint = p; livePointAt = System.currentTimeMillis(); liveGone = 0; liveTaps = null
+        liveJoinCard = false; hideInfo(); livePlace = null; livePoint = p; livePointAt = System.currentTimeMillis(); liveGone = 0; liveTaps = null; livePkg = null; liveBoxIn = false; liveBoxBefore = null
         val at = if (p.has("x")) liveFind(p) else null
+        if (at != null) livePkg = liveFront()
         val say = p.optString("say").trim().ifEmpty { LiveLook.say(p.optString("label"), liveOnBox || p.optString("label") == LiveLook.TYPED, at != null, l) }
         ringRest = 0L; handler.removeCallbacks(ringBack); imeTop = imeNow()
         if (at != null) show(at) else hideRing()
@@ -1233,7 +1241,7 @@ class GuideService : AccessibilityService(), TextToSpeech.OnInitListener {
     private fun liveSide() {
         val front = try { rootInActiveWindow?.packageName?.toString() } catch (_: Exception) { null } ?: return
         if (liveJoinCard && front != packageName) { liveJoinCard = false; hideInfo() }   // they left ScreenGuide: it has done its job
-        if (LiveLook.side(front == packageName || Live.answering, Live.helper, System.currentTimeMillis() - Live.started)) showLive()
+        if (LiveLook.side(front == packageName || Live.answering, Live.helper, System.currentTimeMillis() - maxOf(Live.started, Live.sending))) showLive()
         else if (liveOn) { liveOn = false; liveState = null; hideControls() }
         infoCard?.let { if (liveOn) offThis(it) }
     }

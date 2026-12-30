@@ -7,7 +7,8 @@ import org.json.JSONObject
 // TapThere: the people who help. Chosen by the person from their own contacts, one at a time (the phone's own list; TapThere may not read the others). Name and number stay
 // on this phone: they are never sent, not to our server either. The link goes to them in WhatsApp or by SMS, and the person sends it.
 object Helpers {
-    class One(val name: String, val number: String, val count: Int = 0, val at: Long = 0L)
+    // sms: the link goes to them by SMS (they do not have WhatsApp). The way they were reached last is used the next time.
+    class One(val name: String, val number: String, val count: Int = 0, val at: Long = 0L, val sms: Boolean = false)
     const val MOST = 6
     @Volatile var now = ""   // the number of the one who was asked this time
 
@@ -17,18 +18,19 @@ object Helpers {
 
     fun parse(json: String?): List<One> = try {
         val a = JSONArray(json ?: "[]")
-        (0 until a.length()).mapNotNull { a.optJSONObject(it) }.map { One(it.optString("n"), it.optString("p"), it.optInt("c"), it.optLong("at")) }.filter { it.name.isNotEmpty() && it.number.isNotEmpty() }.take(MOST)
+        (0 until a.length()).mapNotNull { a.optJSONObject(it) }.map { One(it.optString("n"), it.optString("p"), it.optInt("c"), it.optLong("at"), it.optBoolean("sms")) }.filter { it.name.isNotEmpty() && it.number.isNotEmpty() }.take(MOST)
     } catch (_: Exception) { emptyList() }
-    fun text(l: List<One>): String = JSONArray().apply { l.take(MOST).forEach { put(JSONObject().put("n", it.name).put("p", it.number).put("c", it.count).put("at", it.at)) } }.toString()
+    fun text(l: List<One>): String = JSONArray().apply { l.take(MOST).forEach { put(JSONObject().put("n", it.name).put("p", it.number).put("c", it.count).put("at", it.at).put("sms", it.sms)) } }.toString()
     fun with(l: List<One>, name: String, number: String): List<One> {
         val old = l.firstOrNull { same(it.number, number) }
-        return (listOf(One(name.trim().take(40), number.trim(), old?.count ?: 0, old?.at ?: 0L)) + l.filter { it !== old }).take(MOST)
+        return (listOf(One(name.trim().take(40), number.trim(), old?.count ?: 0, old?.at ?: 0L, old?.sms ?: false)) + l.filter { it !== old }).take(MOST)
     }
     fun without(l: List<One>, number: String) = l.filter { !same(it.number, number) }
     fun helped(l: List<One>, number: String, t: Long): List<One> {
         val o = l.firstOrNull { same(it.number, number) } ?: return l
-        return listOf(One(o.name, o.number, o.count + 1, t)) + l.filter { it !== o }
+        return listOf(One(o.name, o.number, o.count + 1, t, o.sms)) + l.filter { it !== o }
     }
+    fun by(l: List<One>, number: String, sms: Boolean): List<One> = l.map { if (same(it.number, number)) One(it.name, it.number, it.count, it.at, sms) else it }
 
     // day: whole days between then and now, on this phone's calendar
     fun line(o: One, days: Int): String = when {

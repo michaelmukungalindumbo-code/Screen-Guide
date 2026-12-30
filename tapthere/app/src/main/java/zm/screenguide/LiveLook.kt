@@ -14,6 +14,14 @@ object LiveLook {
     // Are the side buttons on this screen? Nothing is sent from the phone before the helper is here, so they can wait until then.
     fun side(own: Boolean, helper: Boolean, since: Long) = !own && (helper || since > SEND_MS)
 
+    // 30 Dec, the first test with a real helper: "Tap “Settings”." stayed on the page that the tap had opened. His phone's list of apps does not report
+    // taps, so what they see says it. misses: how many looks in a row it was not there; from: the app the ring was in; now: the app in front.
+    // The pull-down panel and our own pages pass: it may still be there behind them.
+    const val MISSES = 12
+    fun left(misses: Int, from: String?, now: String?, own: String): Boolean = misses >= MISSES || misses >= 2 && from != null && now != null && now != from && now != own && now != "com.android.systemui"
+    // The helper pointed at a box to type in: they are in it now, with the keyboard, and were not before. Words the helper wrote themselves stay ("Type your name here").
+    fun inTheBox(now: Boolean, before: Boolean?, say: String) = now && before == false && say.isBlank()
+
     // The words as the helper's page has them (the server hides long numbers and joins the spaces)
     // v0.176 (the owner's tablet): what a screen reader adds is not part of a button's name ("..., Double tap to call."), and it was read out.
     // Only at the end, and only after a name. These are the words that leave the phone: long numbers do not (Numbers).
@@ -57,9 +65,11 @@ object LiveLook {
         return mapOf("ny" to "Dinani apa.", "bem" to "Kandeni apa.")[lang] ?: if (box) "Tap the box where you type." else "Tap here."
     }
 
-    // The link was opened on this same phone: the helper's page is on its screen
-    fun ownPage(words: List<String>): Boolean = words.any { it.trim().startsWith("Help on their phone") } &&
-        words.any { it.contains("drawn as boxes with words") || it.contains("money apps are never shown") || it.contains("(ScreenGuide)") || it.contains("(TapThere)") }
+    // The link was opened on this same phone: the helper's page is on its screen. titles: the names of the web pages among the words.
+    // 30 Dec, the first test with a real helper: a chat shows the name of the page under the link they just sent, "Help on their phone (ScreenGuide)". That was taken
+    // for the page: it said "This link is … not for this phone", the helper saw nothing of that chat, and when they came it was not noticed (Live.came).
+    fun ownPage(words: List<String>, titles: List<String> = words): Boolean = words.any { it.trim().startsWith("Help on their phone") } &&
+        (words.any { it.contains("drawn as boxes with words") || it.contains("money apps are never shown") || it.trim() == "List of buttons" } || titles.any { it.trim().startsWith("Help on their phone") && (it.contains("(ScreenGuide)") || it.contains("(TapThere)")) })
     const val OWN = "This link is for your helper, not for this phone. Send it to someone you trust. They open it on their own phone."
     // v0.176 (the owner's test, 29 Dec: the tablet stayed on ScreenGuide's own page, which the helper never sees, and nothing said to leave it)
     const val JOINED = "Your helper is here. Open the app you need help with. They see its words. To speak to them, tap Answer."

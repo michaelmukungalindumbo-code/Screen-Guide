@@ -31,6 +31,17 @@ class HelpAppTest {
         for (bad in listOf(null, "", "not json", "{}", "[1,2]", "[{\"n\":\"x\"}]")) assertTrue("$bad", Helpers.parse(bad).isEmpty())
         var many = emptyList<Helpers.One>(); for (i in 0..9) many = Helpers.with(many, "P$i", "097700010$i"); assertEquals(Helpers.MOST, many.size); assertEquals("P9", many[0].name)
     }
+    // TapThere 0.2 (30 Dec): the helper had no WhatsApp. Reached by SMS once, so by SMS the next time too.
+    @Test fun theWayTheyAreReached() {
+        var l = Helpers.with(Helpers.with(emptyList(), "Chanda", "0966000222"), "Mutale", "0977000111"); assertTrue(l.none { it.sms })
+        l = Helpers.by(l, "+260 977 000 111", true); assertEquals("only this one, in the same place", listOf("Mutale" to true, "Chanda" to false), l.map { it.name to it.sms })
+        assertEquals("kept and read again", listOf(true, false), Helpers.parse(Helpers.text(l)).map { it.sms }); assertTrue(Helpers.helped(l, "0977000111", 5L)[0].sms); assertTrue(Helpers.with(l, "Mutale B", "0977000111")[0].sms)
+        assertFalse("and back", Helpers.by(l, "0977000111", false)[0].sms); assertFalse("a list from before", Helpers.parse("[{\"n\":\"x\",\"p\":\"0977000111\"}]")[0].sms); assertFalse(src("HelpHome.kt").contains("asIfWhatsApp = true"))
+    }
+    @Test fun thePanelIsOverWhenItCloses() {
+        val a = src("AnswerActivity.kt"); assertTrue("not when Android gets to onStop", a.contains("override fun onPause() { super.onPause(); if (isFinishing) { drop(); gone() } }"))
+        Live.panelGone = 0L; assertFalse(Live.closing); Live.panelGone = System.currentTimeMillis(); assertTrue(Live.closing); Live.panelGone -= LiveVoice.CLOSED_MS + 1; assertFalse(Live.closing); Live.panelGone = 0L; assertTrue(LiveVoice.CLOSED_MS > LiveVoice.GONE_MS)
+    }
     @Test fun whatIsSaidOfThem() {
         fun o(c: Int) = Helpers.One("x", "0977000111", c, 0)
         assertEquals("Has not helped you yet", Helpers.line(o(0), 0)); assertEquals("Helped you today", Helpers.line(o(3), 0)); assertEquals("Helped you yesterday", Helpers.line(o(1), 1)); assertEquals("Helped you once", Helpers.line(o(1), 9)); assertEquals("Helped you 4 times", Helpers.line(o(4), 9))

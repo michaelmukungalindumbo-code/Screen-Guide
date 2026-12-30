@@ -229,16 +229,19 @@ class HelpHome : Activity() {
     // 4. The link is on its way
     private fun askedOne(): Helpers.One? = Helpers.now.takeIf { it.isNotEmpty() }?.let { n -> people().firstOrNull { Helpers.same(it.number, n) } }
     private fun waiting(col: LinearLayout) {
-        val o = askedOne(); val name = o?.let { Helpers.short(it.name) }
+        val o = askedOne(); val name = o?.let { Helpers.short(it.name) }; val both = o != null && chat(o) != null
         col.addView(head("Waiting for ${name ?: "your helper"}", "Did you send the link? Nothing is shown until ${name ?: "your helper"} opens it."))
         col.addView(space())
         col.addView(FrameLayout(this).apply {
-            val s = minOf(dp(210), resources.displayMetrics.heightPixels * 30 / 100); layoutParams = LinearLayout.LayoutParams(s, s).apply { gravity = Gravity.CENTER_HORIZONTAL }
+            val s = minOf(dp(210), resources.displayMetrics.heightPixels * (if (both) 24 else 30) / 100); layoutParams = LinearLayout.LayoutParams(s, s).apply { gravity = Gravity.CENTER_HORIZONTAL }
             addView(Pulse(context, amber, 3), FrameLayout.LayoutParams(MATCH, MATCH))
             addView(if (o != null) face(o, 80) else IconView(context, "people", onAmber).apply { setPadding(dp(20), dp(20), dp(20), dp(20)); background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(amber) } }, FrameLayout.LayoutParams(dp(80), dp(80), Gravity.CENTER))
         })
         col.addView(space())
-        col.addView(plate(row("link", "Send the link again") { send(o) }, row("copy", "Copy the link") { copy() }))
+        // TapThere 0.2 (the first test with a real helper, 30 Dec): the helper was not on WhatsApp, WhatsApp said so, and there was no other way from here
+        val copy = row("copy", "Copy the link") { copy() }
+        if (both) col.addView(plate(row("chat", "Send in WhatsApp") { sendBy(o!!, false) }, row("phone", "Send as SMS", "If $name does not have WhatsApp") { sendBy(o!!, true) }, copy))
+        else col.addView(plate(row("link", "Send the link again") { send(o) }, copy))
         col.addView(stop())
     }
     // 5. They are here
@@ -290,19 +293,25 @@ class HelpHome : Activity() {
             }
         }.start()
     }
-    // To this person in WhatsApp; without WhatsApp, or when their country is not known, as an SMS; else they choose. They always tap Send themselves.
+    // This way now, and the next time this person is asked
+    private fun sendBy(o: Helpers.One, sms: Boolean) { Helpers.keep(this, Helpers.by(people(), o.number, sms)); send(askedOne() ?: o) }
+    private fun whole(o: Helpers.One): String? { val tm = getSystemService(TELEPHONY_SERVICE) as? android.telephony.TelephonyManager
+        return Helpers.whole(o.number, tm?.simCountryIso?.ifEmpty { null } ?: tm?.networkCountryIso?.ifEmpty { null } ?: "zm") }
+    private fun chats() = listOf("com.whatsapp", "com.whatsapp.w4b").filter { asIfWhatsApp || packageManager.getLaunchIntentForPackage(it) != null }
+    // Their number for WhatsApp, when this phone has it. Whether they have it too, only WhatsApp knows.
+    private fun chat(o: Helpers.One): String? = whole(o)?.takeIf { chats().isNotEmpty() }
+    // To this person in WhatsApp; without WhatsApp, or when their country is not known, or when they are reached that way, as an SMS; else they choose. They always tap Send themselves.
     private fun send(o: Helpers.One?) {
-        val text = Live.message()
+        val text = Live.message(); Live.sending = System.currentTimeMillis()
         fun go(i: Intent) = try { startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); true } catch (_: Exception) { false }
         if (o != null) {
-            val tm = getSystemService(TELEPHONY_SERVICE) as? android.telephony.TelephonyManager
-            val whole = Helpers.whole(o.number, tm?.simCountryIso?.ifEmpty { null } ?: tm?.networkCountryIso?.ifEmpty { null } ?: "zm")
-            if (whole != null) for (p in listOf("com.whatsapp", "com.whatsapp.w4b")) if (packageManager.getLaunchIntentForPackage(p) != null && go(Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/$whole?text=" + Uri.encode(text))).setPackage(p))) return
+            val whole = chat(o)
+            if (whole != null && !o.sms) for (p in chats()) if (go(Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/$whole?text=" + Uri.encode(text))).setPackage(p))) return
             if (go(Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:" + Uri.encode(o.number))).putExtra("sms_body", text))) return
         }
         if (!go(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), "Send the link with"))) copy()
     }
-    private fun copy() { (getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager).setPrimaryClip(android.content.ClipData.newPlainText("link", Live.url)); Toast.makeText(this, "The link is copied. Paste it to your helper.", Toast.LENGTH_LONG).show() }
+    private fun copy() { Live.sending = System.currentTimeMillis(); (getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager).setPrimaryClip(android.content.ClipData.newPlainText("link", Live.url)); Toast.makeText(this, "The link is copied. Paste it to your helper.", Toast.LENGTH_LONG).show() }
     @Deprecated("Deprecated in Java") override fun onActivityResult(code: Int, result: Int, data: Intent?) {
         @Suppress("DEPRECATION") super.onActivityResult(code, result, data)
         if (code == SCREEN) { val f = onScreen; onScreen = null; f?.invoke(result, data); return }
@@ -341,7 +350,10 @@ class HelpHome : Activity() {
         d.setCanceledOnTouchOutside(true); d.show()
     }
 
-    companion object { private const val PICK = 21; private const val SCREEN = 12 }
+    companion object {
+        private const val PICK = 21; private const val SCREEN = 12
+        @Volatile internal var asIfWhatsApp = false   // for TapThereTest: GitHub's phone has no WhatsApp. Always false in the app.
+    }
 }
 
 // The app's sign: the ring the helper points with

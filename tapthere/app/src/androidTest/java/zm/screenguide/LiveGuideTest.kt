@@ -877,6 +877,28 @@ class LiveGuideTest {
             click(By.desc("Stop live help")); waitFor("it ends") { Live.id == null }; waitFor("the helper's voice stays on the phone") { !java.io.File(ctx.cacheDir, "live_voice").exists() }
         } finally { AnswerActivity.silenceCounts = false; Server.standIn = null; Live.stop(); Thread.sleep(2500) }
     }
+    // TapThere 0.2: the first test with a real helper (the owner's recording, 30 Dec). The chat that shows the link is not the helper's page; what they have
+    // done is not said again, also on phones that do not report a tap; and the side buttons are back as soon as they have answered.
+    @Test fun theFirstRealHelper() {
+        sent.clear(); helperThere = false; point = null; pointNo = 0; Guides.active = null; Guides.setLang(ctx, "en"); val answers = java.util.Collections.synchronizedList(ArrayList<String>())
+        Server.standIn = { path, body -> if (path.endsWith("/answer")) { answers.add(body.toString()); 200 to "{\"ok\":true}" } else { body?.optJSONObject("screen")?.let { sent.add(it.toString()) }; 200 to JSONObject().put("helper", helperThere).put("point", point ?: JSONObject.NULL).toString() } }
+        try {
+            chatApp("linked"); Live.start("t10", "k", "https://example.org/live/t10"); Live.started -= LiveLook.SEND_MS; assertTrue("the side buttons", waitHas(By.desc("Waiting for your helper"), 9000)); Thread.sleep(6000); shot("live-70-the-link-in-a-chat")
+            assertFalse("the chat was taken for the helper's page", has(By.textStartsWith("This link is for your helper"))); helperThere = true; waitFor("they came, and it is noticed") { Live.came }; waitFor("it says so") { Guides.onCard.startsWith("Your helper is here") }
+            waitFor("the helper sees the chat") { sent.any { it.contains("A friend") } }; assertTrue("it was called private: $sent", sent.none { it.contains("\"private\":true") })
+            // A box: they are in it, and the phone said nothing of the tap
+            chatApp("finder"); Thread.sleep(2500); val field = box(By.clazz("android.widget.EditText"))!!; pointAt("Find an app", field); waitFor("the ring on the box") { Guides.onRing != null && Guides.onCard.contains("Find an app") }; Thread.sleep(1500); shot("live-71-a-box"); assertNotNull("gone before they tapped", Guides.onRing)
+            sh("input tap ${field.centerX()} ${field.centerY()}"); waitFor("the ring and the card go when they are in the box", 5000) { Guides.onRing == null && Guides.onCard.isEmpty() }; Thread.sleep(700); shot("live-72-in-the-box")
+            // The helper's own words stay while they type
+            point = JSONObject().put("id", ++pointNo).put("say", "Type the word clock"); waitFor("the words") { Guides.onCard == "Type the word clock" }; Thread.sleep(3000); assertEquals("Type the word clock", Guides.onCard); dev.pressBack(); Thread.sleep(800)
+            // It opened another app
+            chatApp("contact"); Thread.sleep(2000); pointAt("Voice call, + \u2022\u2022\u2022\u2022", box(By.descStartsWith("Voice call"))!!); waitFor("the ring") { Guides.onRing != null }; Thread.sleep(800); open(settings); val t = System.currentTimeMillis()
+            waitFor("the words about the page before go") { Guides.onCard.isEmpty() && Guides.onRing == null }; assertTrue("after ${System.currentTimeMillis() - t} ms", System.currentTimeMillis() - t < 4500); shot("live-73-another-app")
+            // They answer: the buttons are back at once
+            click(By.desc("Answer your helper"), 9000); click(By.text(LiveVoice.QUICK[0])); waitFor("it goes") { answers.any { it.contains(LiveVoice.QUICK[0]) } }; waitFor("the panel goes", 5000) { !has(By.desc("Tap and speak")) }; val u = System.currentTimeMillis()
+            assertTrue("the side buttons", waitHas(By.desc("Stop live help"), 6000)); assertTrue("back after ${System.currentTimeMillis() - u} ms", System.currentTimeMillis() - u < 3500)
+        } finally { Server.standIn = null; Live.stop(); Thread.sleep(2500) }
+    }
     // v0.183 (the owner, 30 Dec: "just incase a user needs to type something instead of speaking")
     @Test fun typingToTheHelper() {
         sent.clear(); helperThere = true; point = null; pointNo = 0; Guides.active = null; Guides.setLang(ctx, "en")

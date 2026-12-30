@@ -59,6 +59,9 @@ public class PretendChat extends Activity {
         page("studio", new String[] {"i|Close", "t|New video"}, new String[] {"r|Add sound", "r|Choose a picture|slow:Pictures:Picture one", "r|Visibility", "q|Upload Short|quick:Uploading:Hide"}, new String[] {});
         // v0.171: the helper's page, opened on the phone that asked for help
         page("helper", new String[] {}, new String[] {"t|Help on their phone (ScreenGuide)", "t|This is their screen, drawn as boxes with words.", "r|New tab"}, new String[] {});
+        // TapThere 0.2: a chat right after the link was sent: it shows the page's name. And a box whose tap the phone never reports.
+        page("linked", new String[] {"i|Navigate up|chats", "r|A friend"}, new String[] {"r|Help on their phone (ScreenGuide)", "t|example.org", "t|Just now"}, CHAT_LOW);
+        page("finder", new String[] {"x|Find an app"}, new String[] {"r|Calculator", "r|Camera", "r|Clock"}, new String[] {});
         // v0.173: a map, its way to a place, and the phone's question when Location is off (Google's own words)
         page("map", new String[] {"r|Search here|mapbox", "i|Voice search"}, new String[] {"r|Restaurants", "r|Shops"}, new String[] {"s|Explore", "r|You", "r|Contribute"});
         page("mapbox", new String[] {"i|Back|map", "e|Search here"}, new String[] {"r|Urban Clinic|mapplace", "r|North Clinic|wrong"}, new String[] {});
@@ -106,7 +109,8 @@ public class PretendChat extends Activity {
     }
     private View item(String spec, boolean wide) {
         final String[] f = spec.split("\\|"); final String kind = f[0]; final String words = f[1];
-        TextView v = kind.equals("e") || kind.equals("w") ? new EditText(this) : new TextView(this);
+        TextView v = kind.equals("e") || kind.equals("w") || kind.equals("x") ? new EditText(this) : new TextView(this);
+        if (kind.equals("x")) { v.setHint(words); v.setAccessibilityDelegate(new View.AccessibilityDelegate() { @Override public void sendAccessibilityEvent(View h, int t) { if (t != android.view.accessibility.AccessibilityEvent.TYPE_VIEW_CLICKED) super.sendAccessibilityEvent(h, t); } }); return v; }
         if (kind.equals("w")) { v.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD); v.setHint(words); return v; }
         v.setTextSize(wide ? 17 : 13); v.setTextColor(Color.BLACK); v.setGravity(wide ? Gravity.CENTER_VERTICAL : Gravity.CENTER); v.setPadding((int) (6 * dp), 0, (int) (6 * dp), 0);
         if (wide) v.setLayoutParams(new LinearLayout.LayoutParams(-1, (int) ((kind.equals("i") ? 110 : 52) * dp)));

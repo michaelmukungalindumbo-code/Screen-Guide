@@ -56,7 +56,7 @@ class TapThereTest {
         Server.standIn = { path, body -> said.add("$path $body")
             if (path == "/live/start") { if (works) 200 to "{\"id\":\"tt\",\"key\":\"k\",\"url\":\"https://example.org/live/tt\"}" else 503 to "{\"detail\":\"Please try again in a minute.\"}" } else 200 to JSONObject().put("helper", here).put("point", JSONObject.NULL).toString() }
     }
-    @After fun off() { if (!App.help) return; Live.stop(); Server.standIn = null; Profile.set(ctx, "theme", "auto"); sh("settings put system font_scale 1.0"); service(true); dev.pressHome(); Thread.sleep(500) }
+    @After fun off() { if (!App.help) return; HelpHome.asIfWhatsApp = false; Live.stop(); Server.standIn = null; Profile.set(ctx, "theme", "auto"); sh("settings put system font_scale 1.0"); service(true); dev.pressHome(); Thread.sleep(500) }
 
     @Test fun theFirstMinute() {
         service(false)
@@ -81,6 +81,24 @@ class TapThereTest {
         until("the screen goes to the helper", 20000) { said.any { it.contains("/screen") && it.contains("\"items\"") } }
         open(); must("back in the app", words("Your helper is here")); tap(words("Show only the words")); assertFalse(Live.pictures); tap(words("Stop")); until("it ends") { Live.id == null }; until("the server is told", 5000) { said.any { it.contains("/end") } }
         must("the first page again", words("Need help with your phone?"))
+    }
+    // 0.2 (the first test with a real helper, 30 Dec): the helper had no WhatsApp, and the page had no other way to reach them
+    @Test fun aHelperWithoutWhatsApp() {
+        HelpHome.asIfWhatsApp = true; service(true); Helpers.keep(ctx, listOf(Helpers.One("Aunt Mary", "0955000333", 0, 0L)))
+        for (look in listOf("light", "dark")) { Profile.set(ctx, "theme", look); open(); tap(By.desc("Ask Aunt Mary")); until("asked", 15000) { Live.id == "tt" }; Thread.sleep(2500); open(); must("both ways", words("Send in WhatsApp")); must("the other way", words("Send as SMS")); shot("22-both-ways-$look")
+            assertTrue("Stop is on the page without looking for it", box(words("Stop"))?.let { it.height() >= 40 && it.bottom <= dev.displayHeight } == true); if (look == "light") { tap(words("Stop")); until("it ends") { Live.id == null } } }
+        assertFalse(Helpers.all(ctx)[0].sms); tap(words("Send as SMS")); until("the message is written") { dev.currentPackageName != ctx.packageName }; Thread.sleep(2500); shot("23-the-sms"); assertTrue("by SMS from now on", Helpers.all(ctx)[0].sms); assertFalse("the side buttons lie over it", has(By.desc("Stop live help")))
+        open(); tap(words("Send in WhatsApp")); until("and back") { !Helpers.all(ctx)[0].sms }
+    }
+    // 0.2 (the owner's phone, 30 Dec): "Watchin". Every word under a side button is whole, with the largest letters too
+    @Test fun wholeWordsAtTheSide() {
+        val cut = ArrayList<String>(); var looked = 0
+        ins.runOnMainSync { for (f in listOf(1f, 1.15f, 1.3f, 2f)) for (w in listOf("Watching", "Waiting", "Answer", "Repeat", "Stop", "Here")) {
+            val c = ctx.createConfigurationContext(android.content.res.Configuration(ctx.resources.configuration).apply { fontScale = f }); val b = GuideLook.sideButton(c, "people", w, w, GuideLook.INK) {}; val d = c.resources.displayMetrics.density
+            b.measure(android.view.View.MeasureSpec.makeMeasureSpec((64 * d).toInt(), android.view.View.MeasureSpec.EXACTLY), android.view.View.MeasureSpec.makeMeasureSpec((62 * d).toInt(), android.view.View.MeasureSpec.EXACTLY)); b.layout(0, 0, b.measuredWidth, b.measuredHeight)
+            val t = b.getChildAt(1) as android.widget.TextView; looked++; if (t.layout.getLineEnd(0) != w.length || t.layout.getLineWidth(0) > 64 * d || t.bottom > b.height) cut.add("$w at $f: ${w.take(t.layout.getLineEnd(0))}, ${t.bottom} of ${b.height}")
+        } }
+        assertEquals(24, looked); assertTrue("cut: $cut", cut.isEmpty())
     }
     @Test fun thePeopleWhoHelp() {
         // A contact, made up, in the phone's own list

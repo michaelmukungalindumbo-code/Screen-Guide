@@ -9,6 +9,7 @@ object LiveVoice {
     const val FIRST_MS = 600L                                // a second tap in the same place is not Send
     const val CARD_MS = 5_000L; const val NOTE_MS = 20_000L  // v0.181: the card goes this long after the voice has ended (it stayed a minute, on the keyboard), or when it could not be played
     const val GONE_MS = 700L                                 // the panel is still going away: no picture of it
+    const val CLOSED_MS = 2_500L                             // Android may still have it on its list
     const val RATE = 16_000; const val BITS = 24_000         // a voice, small enough for a weak network: 3 KB for each second
 
     const val TITLE = "Answer your helper"

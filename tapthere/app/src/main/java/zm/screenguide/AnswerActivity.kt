@@ -231,6 +231,9 @@ class AnswerActivity : Activity() {
     }
     override fun onStart() { super.onStart(); if (Live.id != null) Live.panel = true }
     private fun gone() { if (Live.panel) { Live.panel = false; Live.panelGone = System.currentTimeMillis() } }
+    // TapThere 0.2 (the owner's phone, 30 Dec: the side buttons came back 4 seconds after the panel had closed): Android may call onStop much later, up to ten
+    // seconds, when a new page is slow to rest. It is over as soon as we close; the microphone too.
+    override fun onPause() { super.onPause(); if (isFinishing) { drop(); gone() } }
     // Another app came in front, or the screen went off: what was not sent is thrown away
     override fun onStop() { super.onStop(); gone(); if (!asking) { drop(); if (!isFinishing) finish() } }
     override fun onDestroy() { drop(); ui.removeCallbacksAndMessages(null); gone(); super.onDestroy() }

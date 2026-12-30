@@ -781,8 +781,10 @@ object Live {
     // v0.180: the panel to answer the helper is open (AnswerActivity), or was a moment ago: no picture of it, and nothing of ours in front of it
     @Volatile var panel = false; @Volatile var panelGone = 0L
     val answering get() = id != null && (panel || System.currentTimeMillis() - panelGone < LiveVoice.GONE_MS)
+    val closing get() = panelGone > 0 && System.currentTimeMillis() - panelGone < LiveVoice.CLOSED_MS   // the panel may be on Android's list a moment longer: that is not "private"
+    @Volatile var sending = 0L      // TapThere 0.2: they are choosing how to send the link, or sending it again: the side buttons wait
     @Volatile var shown = 0         // v0.180: the helper's newest point that is on this screen now, or whose voice has begun: their page says so at once
-    fun start(i: String, k: String, u: String, pics: Boolean = false) { pictures = pics; shown = 0; panelGone = 0L; key = k; url = u; lastPoint = 0; helper = false; came = false; started = System.currentTimeMillis(); id = i }
+    fun start(i: String, k: String, u: String, pics: Boolean = false) { pictures = pics; shown = 0; sending = 0L; panelGone = 0L; key = k; url = u; lastPoint = 0; helper = false; came = false; started = System.currentTimeMillis(); id = i }
     fun message() = "Please help me with my phone. Open this link on your phone: you will see " + (if (pictures) "my screen" else "the words on my screen") + ", and you can show me where to tap. You cannot tap for me.\n$url"
     fun stop() { id = null; pictures = false; ScreenShare.stop(); key = ""; url = ""; helper = false; came = false; lastPoint = 0; shown = 0 }
 }

@@ -41,6 +41,19 @@ class LiveLookTest {
         assertFalse(LiveLook.ownPage(listOf("Help on their phone (ScreenGuide)".lowercase()))); assertFalse(LiveLook.ownPage(listOf("Help", "Messages")))
         assertFalse("the message in a chat is not the page", LiveLook.ownPage(listOf("Please help me with my phone. Open this link on your phone")))
     }
+    // TapThere 0.2, the first test with a real helper (30 Dec)
+    @Test fun theLinkInAChatIsNotThePage() {
+        val chat = listOf("Back", "A friend", "Help on their phone (ScreenGuide)", "example.org", "Text message", "Send")   // the chat shows the page's name under the link
+        assertFalse("the chat with the link in it", LiveLook.ownPage(chat, emptyList())); assertFalse(LiveLook.ownPage(chat.map { it.replace("ScreenGuide", "TapThere") }, listOf("News of today")))
+        assertTrue("a web page of that name", LiveLook.ownPage(chat, listOf("Help on their phone (TapThere)"))); assertTrue("its own words", LiveLook.ownPage(listOf("Help on their phone", "Their screen", "List of buttons"), emptyList()))
+    }
+    @Test fun whatTheyDidIsNotSaidAgain() {
+        val own = "zm.tapthere"
+        assertTrue("it opened another app", LiveLook.left(2, "the.launcher", "com.android.settings", own)); assertFalse("one look can be wrong", LiveLook.left(1, "the.launcher", "com.android.settings", own))
+        assertFalse("the same app: the page may be moving", LiveLook.left(5, "a.b", "a.b", own)); assertTrue("five seconds", LiveLook.left(LiveLook.MISSES, "a.b", "a.b", own))
+        assertFalse("the pull-down panel", LiveLook.left(3, "a.b", "com.android.systemui", own)); assertFalse("our own page", LiveLook.left(3, "a.b", own, own)); assertFalse("not known", LiveLook.left(3, "a.b", null, own)); assertFalse("it was never on the screen: \u201CLook for\u2026\u201D stays", LiveLook.left(3, null, "a.b", own))
+        assertTrue("they are in the box now", LiveLook.inTheBox(true, false, "")); assertFalse("they already were", LiveLook.inTheBox(true, true, "")); assertFalse(LiveLook.inTheBox(true, null, "")); assertFalse(LiveLook.inTheBox(false, false, "")); assertFalse("the helper's own words stay", LiveLook.inTheBox(true, false, "Type your name here"))
+    }
     @Test fun theWiring() {
         fun src(n: String) = listOf("src/main/java/zm/screenguide/$n", "app/src/main/java/zm/screenguide/$n").map { File(it) }.first { it.exists() }.readText()
         val g = src("GuideService.kt"); val live = g.substringAfter("// ---- Live help: someone the person trusts").substringBefore("// ---- A card over any app")
