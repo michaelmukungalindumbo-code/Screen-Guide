@@ -133,7 +133,7 @@ Not explained: 35 seconds in Drive before her next ring. It needs a recording of
 
 Shared files changed in 0.6, so ScreenGuide needs them too: `GuideService.kt`, `LiveLook.kt`.
 
-**0.7 and server 1.29.0** (his two pictures of the helper's page on a tablet, 30 December: "It's not polished"). App, all unit and phone tests passed: https://github.com/michaelmukungalindumbo-code/Screen-Guide/actions/runs/52749574693/artifacts/18239947675. Server: pull request 76 in `Screen-Guide-Server`, all its tests pass, **waits for him**. 0.7 works with the old server too; our buttons then stay in the picture.
+**0.7 and server 1.29.0** (his two pictures of the helper's page on a tablet, 30 December: "It's not polished"). App, all unit and phone tests passed: https://github.com/michaelmukungalindumbo-code/Screen-Guide/actions/runs/52749574693/artifacts/18239947675. Server: pull request 76 in `Screen-Guide-Server`, **released on 30 December** on his word (asked "Do you want me to release pull request 76?", he said "Go ahead"); `/version` on the server says 1.29.0. 0.7 works with the old server too; our buttons then stay in the picture.
 
 | Seen on the helper's page | Cause | Fix |
 |---|---|---|
@@ -151,10 +151,7 @@ Shared files changed in 0.7, so ScreenGuide needs them too: `GuideService.kt`, `
 
 **Released:** server 1.28.9, pull request 75 in `Screen-Guide-Server`, on 30 December, when the owner wrote "Release pull request 75". The helper's page says Ngeya for Ngeya 0.4 (an older TapThere still gets ScreenGuide's name), and `/live/privacy` was seen live.
 
-**Waiting for the owner:**
-- Server 1.29.0, pull request 76 in `Screen-Guide-Server` (this chat).
-
-Released from the ScreenGuide chat:
+**Waiting for the owner**, released from the ScreenGuide chat:
 - ScreenGuide 0.183, pull request 183 in `Screen-Guide`: typing in ScreenGuide's live help.
 
 Check whether they are merged before you say anything about them.
