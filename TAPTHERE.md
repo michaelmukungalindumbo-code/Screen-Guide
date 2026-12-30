@@ -111,11 +111,27 @@ The ScreenGuide chat works on the zips on `main`; this chat works on `tapthere/`
 
 0.2 passed all its unit and phone tests: https://github.com/michaelmukungalindumbo-code/Screen-Guide/actions/runs/52697365874/artifacts/18218737727 (sent to the owner on 30 December).
 
-ScreenGuide has the same faults in `LiveLook.kt`, `GuideService.kt`, `Guides.kt` (`Live`), `GuideLook.kt`, `AnswerActivity.kt` and `LiveVoice.kt`: its chat should take them over from here (commits of 30 December, "TapThere 0.2" and "TapThere 0.3").
+ScreenGuide has the same faults in `LiveLook.kt`, `GuideService.kt`, `Guides.kt` (`Live`), `GuideLook.kt`, `AnswerActivity.kt` and `LiveVoice.kt`: its chat should take them over from here (commits of 30 December, "TapThere 0.2", "TapThere 0.3" and "Ngeya 0.6").
 
 **0.4** (30 December): the new name, Ngeya, and nothing else. `HelpAppTest.oneNameEverywhere` guards that the manifest and `App.name` say the same word and that the old name is in no words of the app. It passed all its unit and phone tests: https://github.com/michaelmukungalindumbo-code/Screen-Guide/actions/runs/52714244953/artifacts/18225267211 (sent to him on 30 December; it has all of 0.2 and 0.3).
 
 **0.5** (his recording of 0.4, 30 December): his helper has no WhatsApp, and Ask opened WhatsApp by itself every time. Only WhatsApp knows who has it, and Ngeya may not read the contacts, so now the page asks the first time ("Does ... have WhatsApp?": yes, no, copy the link) and nothing opens by itself. After that the way that worked is used at once: an SMS always, WhatsApp only when that helper has come from there (`Helpers.way`, `HelpHome.waiting`). "Has not helped you yet" is gone (his words: "It's not necessary"). Only Ngeya's own files changed. All unit and phone tests passed: https://github.com/michaelmukungalindumbo-code/Screen-Guide/actions/runs/52720965393/artifacts/18227988008 (sent to him on 30 December). In one earlier run `typingToTheHelper` failed because the robot held the phone for the same 5 seconds the test waits; it passed unchanged the next time.
+
+**0.6** (two recordings of 0.5, 30 December). All unit and phone tests passed: https://github.com/michaelmukungalindumbo-code/Screen-Guide/actions/runs/52726193211/artifacts/18231065992 (sent to him on 30 December). **The first whole task with a real helper worked**: he typed what he wanted, and she led him to the document scanner in Google Drive in under two minutes.
+
+| Seen | Cause | Fix |
+|---|---|---|
+| 41 of 101 seconds, from the download to the message, went to switching Ngeya on | Android 13+ switches it off and locks the switch ("Restricted setting") with every version installed from a file; the way to open it is only there after the locked switch was tapped once; he looked for App info himself | `SwitchOn.kt`, `HelpHome.unlock`: three steps in order, the button opens the right place, and Ngeya comes back by itself when it is on. Not from Google Play |
+| The hint under the list was cut off | Android 12+ shows two lines of a toast | short ones, tested |
+| "Tap Drive" stayed 7 seconds over Drive, "Tap Scan" 3 | an app that is opening does not answer yet | `GuideService.liveOver`: the phone's own list of windows |
+| "Tap Toggle menu" stayed 12 seconds after the tap | new apps (Compose) do not report taps, and the button was still there | `LiveLook.opened`, `LiveLook.otherPage` |
+| "Toggle menu" is written nowhere: it is a "+" | the name is for screen readers | `LiveLook.say(icon)`, `livePictured`: "Tap here.", except for names everybody uses (Search, Back) |
+| Her tap on "Scan" went to a file behind the menu; then the ring was only round the small picture | the button has no name of its own, only its picture and its words were sent | `liveWhole`: the whole button, on both sides |
+| "Well done!" lay on the camera's button | the count of buttons under the card was not renewed in live help | `lastNodes` in `showLivePoint` |
+
+Not explained: 35 seconds in Drive before her next ring. It needs a recording of the helper's phone. The lock itself could end with Google Play's testing track (apps from a store are not locked) or with ScreenGuide's own updater (`Updater.kt`), which Ngeya leaves out on purpose: his decision.
+
+Shared files changed in 0.6, so ScreenGuide needs them too: `GuideService.kt`, `LiveLook.kt`.
 
 **Released:** server 1.28.9, pull request 75 in `Screen-Guide-Server`, on 30 December, when the owner wrote "Release pull request 75". The helper's page says Ngeya for Ngeya 0.4 (an older TapThere still gets ScreenGuide's name), and `/live/privacy` was seen live.
 
@@ -125,7 +141,7 @@ ScreenGuide has the same faults in `LiveLook.kt`, `GuideService.kt`, `Guides.kt`
 Check whether they are merged before you say anything about them.
 
 **Not tested yet with real people:**
-- ⬜ 0.5 on his phone: Ask puts the question, No opens the SMS with the link in it, and the next Ask opens the SMS at once; Type opens the keyboard at once; a tap on the voice card plays it again
+- ⬜ 0.6 on his phone: the three steps, and back by itself; the words go soon after a tap; Ask puts the question, No opens the SMS with the link in it, and the next Ask opens the SMS at once; Type opens the keyboard at once; a tap on the voice card plays it again
 - ⬜ Send as SMS, no false card in the chat, "Tap ..." goes after the tap, the side buttons come back at once
 - ⬜ After Stop, the helper is in the list with "Helped you today"
 - ⬜ WhatsApp opens with the link for a contact who has it
