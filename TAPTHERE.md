@@ -60,7 +60,7 @@ The ScreenGuide chat works on the zips on `main`; this chat works on `tapthere/`
 
 ## How to make a new test version
 
-1. Clone, then `git checkout tapthere-src`. Change the code in `tapthere/`.
+1. `git clone --filter=blob:none https://github.com/michaelmukungalindumbo-code/Screen-Guide.git` (`gh repo clone` does not work here), then `git checkout tapthere-src`. Change the code in `tapthere/`.
 2. In `tapthere/app/build.gradle.kts`, in the line with `applicationId = "zm.tapthere"`, raise `versionCode` by 1 and `versionName` to the next `0.x`. Otherwise his phone may refuse the update.
 3. `git commit` and push `tapthere-src`.
 4. `tapthere-tools/build.sh "what changed"` (3 to 5 minutes): unit tests, bug finder, build. It prints a download link.
@@ -88,11 +88,12 @@ The ScreenGuide chat works on the zips on `main`; this chat works on `tapthere/`
 - On Android 13 and up, an app from outside the Play Store may have a grey Accessibility switch until **Allow restricted settings** is tapped in App info. The app explains this.
 - Kotlin: after a one-line `fun x() = …` inside a function, start a new line.
 - If the phone test fails in under a minute with "Could not resolve", GitHub could not download a library. Run it again; it is not our code.
+- The test phone's "Finished N tests" also counts the skipped ones. What matters: "completed success" and no FAILED lines.
 - `gh pr create` does not work here; use `gh api repos/OWNER/REPO/pulls -f title=… -f head=… -f base=main -f body=…`.
 
 ## Where we are
 
-**Done:** TapThere 0.1 is built. Its unit tests and phone tests pass, with a pretend helper and a pretend server.
+**Done:** TapThere 0.1 is built. Its unit tests and phone tests pass, with a pretend helper and a pretend server. These tools were tried from a clean clone on 30 December, and everything passed. That build: https://github.com/michaelmukungalindumbo-code/Screen-Guide/actions/runs/52689313205/artifacts/18216080936 (the same app as the link the owner already has).
 
 **Waiting for the owner**, released from the ScreenGuide chat:
 - Server 1.28.9, pull request 75 in `Screen-Guide-Server`: the helper's page says TapThere, and the privacy page exists. Until then the page says ScreenGuide and the privacy link does not open.
