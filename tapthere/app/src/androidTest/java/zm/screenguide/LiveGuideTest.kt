@@ -909,7 +909,9 @@ class LiveGuideTest {
             Live.start("t11", "k", "https://example.org/live/t11"); chatApp("files"); waitFor("the helper sees the files", 15000) { sent.lastOrNull()?.contains("Toggle menu") == true }
             pointAt("Toggle menu", box(By.desc("Toggle menu"))!!); waitFor("the ring, and not a name that nobody sees") { Guides.onRing != null && Guides.onCard == "Tap here." }; Thread.sleep(3500); shot("live-80-plus"); assertNotNull("gone before they tapped", Guides.onRing)
             Guides.onRing!!.let { sh("input tap ${it.centerX()} ${it.centerY()}") }; val t = System.currentTimeMillis(); waitFor("the menu is open, so the ring and the words go", 6000) { gone() }; val ms = System.currentTimeMillis() - t; shot("live-81-the-menu"); assertTrue("after $ms ms", ms < 5000)
-            waitFor("the helper sees the menu") { sent.last().contains("Upload") }; val all = JSONObject(sent.last()).getJSONArray("items"); val scan = (0 until all.length()).map { all.getJSONObject(it) }.filter { it.getString("t") == "Scan" }
+            fun scans() = JSONObject(sent.last()).optJSONArray("items")?.let { all -> (0 until all.length()).map { all.getJSONObject(it) }.filter { it.getString("t") == "Scan" } } ?: emptyList()
+            // 0.7: the menu slid into its place, and nobody told of it
+            val edge = 1 - 12 * ctx.resources.displayMetrics.density / dev.displayWidth; waitFor("the helper sees the menu where it is now", 9000) { scans().any { Math.abs(it.getDouble("x") + it.getDouble("w") - edge) < 0.02 } }; val scan = scans()
             assertEquals("one button, not a picture and words: $scan", 1, scan.size); val d = ctx.resources.displayMetrics.density; val w = scan[0].getDouble("w") * dev.displayWidth; val h = scan[0].getDouble("h") * dev.displayHeight; assertTrue("the whole button: $w x $h", w > 70 * d && h > 40 * d)
             val s = scan[0]; val at = Rect((s.getDouble("x") * dev.displayWidth).toInt(), (s.getDouble("y") * dev.displayHeight).toInt(), ((s.getDouble("x") + s.getDouble("w")) * dev.displayWidth).toInt(), ((s.getDouble("y") + s.getDouble("h")) * dev.displayHeight).toInt())
             pointAt("Scan", at); waitFor("the ring round the whole button") { Guides.onCard == "Tap \u201CScan\u201D." && Guides.onRing?.let { it.width() >= at.width() - 4 && it.height() >= at.height() - 4 } == true }; Thread.sleep(3500); shot("live-82-the-whole-button"); assertNotNull(Guides.onRing)
@@ -917,6 +919,27 @@ class LiveGuideTest {
             Thread.sleep(1200); point = JSONObject().put("id", ++pointNo).put("say", "Well done!"); waitFor("the words") { Guides.onCard == "Well done!" }; Thread.sleep(900); shot("live-83-well-done")
             val card = box(By.pkg(ctx.packageName).text("Well done!"))!!; val b = box(By.text("Take a picture"))!!; assertFalse("the card lies on the button: $card $b", Rect.intersects(card, b))
         } finally { Server.standIn = null; Live.stop(); Thread.sleep(2500) }
+    }
+    // Ngeya 0.7 (the owner's two pictures of the helper's page, 30 Dec: "It's not polished"): a long number in a row hid the whole row and the "+" on it, and our own buttons lay over the page
+    @Test fun aPictureToWorkWith() {
+        sent.clear(); pics.clear(); helperThere = false; point = null; pointNo = 0; Guides.active = null; Guides.setLang(ctx, "en"); val d = ctx.resources.displayMetrics.density
+        Server.standIn = { _, body -> body?.optJSONObject("screen")?.let { sent.add(it.toString()) }; body?.optString("pic")?.takeIf { it.isNotEmpty() }?.let { pics.add(it) }; 200 to JSONObject().put("helper", helperThere).put("point", point ?: JSONObject.NULL).toString() }
+        fun px(b: android.graphics.Bitmap, x: Int, y: Int) = b.getPixel(x * b.width / dev.displayWidth, y * b.width / dev.displayWidth); fun near(c: Int, w: Int) = Math.abs((c shr 16 and 255) - (w shr 16 and 255)) < 30 && Math.abs((c shr 8 and 255) - (w shr 8 and 255)) < 30 && Math.abs((c and 255) - (w and 255)) < 30
+        try {
+            chatApp("filesmany"); Thread.sleep(1500); val rows = dev.findObjects(By.descStartsWith("Recording")).map { it.visibleBounds }; forget(); assertEquals(2, rows.size); val plus = box(By.desc("Toggle menu"))!!; assertTrue("the plus lies on the second row: $plus $rows", Rect.intersects(plus, rows[1]))
+            val app = ins.getUiAutomation(UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES).takeScreenshot(); forget()
+            Live.start("t12", "k", "https://example.org/live/t12", true); helperThere = true; waitFor("a picture", 15000) { pics.isNotEmpty() && Live.came }; waitFor("the side buttons are on it") { has(By.desc("Stop live help")) }; val n = pics.size; waitFor("a picture with them") { pics.size > n }; Thread.sleep(1500); keep("live-90-their-buttons")
+            var b = last(); for (r in rows) { val words = Rect(r.left + (6 * d).toInt(), r.top + (18 * d).toInt(), r.left + (200 * d).toInt(), r.top + (34 * d).toInt()); assertTrue("the number is there to read: ${ink(b, words)}", ink(b, words) < 12) }
+            val on = Rect(rows[1]).apply { intersect(plus) }; assertTrue("the plus is hidden: ${Integer.toHexString(px(b, on.centerX(), on.centerY()))}", near(px(b, on.centerX(), on.centerY()), 0x0B5D2A)); assertTrue("the plain part of the row is hidden", near(px(b, rows[1].left + (215 * d).toInt(), rows[1].bottom - (5 * d).toInt()), 0xFFFFFF))
+            assertFalse("an older server draws no ring", sent.last().contains("clean")); val stop = box(By.desc("Stop live help"))!!
+            // The helper's page draws the ring itself, and the phone can give the app's window alone
+            Live.windowIs = { app }; Live.ringThere = true; pointAt("Toggle menu", plus); waitFor("the ring, told and not photographed", 12000) { sent.last().contains("\"clean\":true") && sent.last().contains("\"ring\"") && Guides.onRing != null }; Thread.sleep(1200); keep("live-91-without-them"); shot("live-92-their-phone"); b = last()
+            val o = JSONObject(sent.last()).getJSONArray("ring"); assertTrue("the ring is where the plus is: $o", Math.abs(o.getDouble(0) * dev.displayWidth - plus.left) < 14 * d && Math.abs(o.getDouble(1) * dev.displayHeight - plus.top) < 14 * d)
+            var worst = 0; for (x in stop.left until stop.right step 6) for (y in stop.top until stop.bottom step 6) { val p = px(b, x, y); val q = app.getPixel(x, y); worst = maxOf(worst, Math.abs((p and 255) - (q and 255))) }; assertTrue("our own buttons are still on it: $worst", worst < 90)
+            assertTrue("the numbers under our buttons stay hidden", rows.all { r -> ink(b, Rect(r.left + (6 * d).toInt(), r.top + (18 * d).toInt(), r.left + (200 * d).toInt(), r.top + (34 * d).toInt())) < 12 })
+            // Another page than the window says: ours stay, nothing is put together from two pages
+            Live.windowIs = { android.graphics.Bitmap.createBitmap(app.width, app.height, android.graphics.Bitmap.Config.ARGB_8888).apply { eraseColor(0xFF3355AA.toInt()) } }; chatApp("contact"); waitFor("the contact as it is, with our buttons") { sent.last().contains("Voice call") && !sent.last().contains("clean") }; assertFalse(near(px(last(), dev.displayWidth / 2, dev.displayHeight / 2), 0x3355AA))
+        } finally { Live.windowIs = null; Live.ringThere = false; Server.standIn = null; Live.stop(); Thread.sleep(2500) }
     }
     // v0.183 (the owner, 30 Dec: "just incase a user needs to type something instead of speaking")
     @Test fun typingToTheHelper() {

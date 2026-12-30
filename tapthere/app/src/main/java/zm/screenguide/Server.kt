@@ -233,10 +233,10 @@ object Server {
     } catch (e: Exception) { AdState(false) }
 
     // ---- Live help: the phone sends its screen as boxes of words and gets the helper's newest point ----
-    class LiveStart(val ok: Boolean, val id: String = "", val key: String = "", val url: String = "", val message: String = "")
+    class LiveStart(val ok: Boolean, val id: String = "", val key: String = "", val url: String = "", val message: String = "", val ring: Boolean = false)   // ring: the helper's page draws the ring itself (server 1.29.0)
     fun liveStart(installId: String): LiveStart = try {
         val (code, text) = post("/live/start", JSONObject().put("app", App.name), installId)   // v0.183: which app the helper's page names
-        if (code in 200..299) JSONObject(text).let { LiveStart(true, it.getString("id"), it.getString("key"), it.getString("url")) }
+        if (code in 200..299) JSONObject(text).let { LiveStart(true, it.getString("id"), it.getString("key"), it.getString("url"), ring = it.optInt("ring") == 1) }
         else LiveStart(false, message = problem(code, text, "/live"))
     } catch (e: Exception) { LiveStart(false, message = "No connection. Please check your internet and try again.") }
 

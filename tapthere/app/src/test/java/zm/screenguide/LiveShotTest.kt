@@ -3,6 +3,7 @@ package zm.screenguide
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -75,12 +76,33 @@ class LiveShotTest {
         assertTrue("it ends with live help", src(k + "Guides.kt").contains("fun stop() { id = null; pictures = false; ScreenShare.stop();"))
         assertTrue(src("AndroidManifest.xml").contains("<service android:name=\".ShareService\" android:exported=\"false\" android:foregroundServiceType=\"mediaProjection\"/>"))
     }
+    // Ngeya 0.7 (the owner's two pictures of the helper's page, 30 Dec): a row that is one name with a number in it was painted over whole, and with it the "+" that lay on it
+    private fun page(w: Int, h: Int, back: Int, vararg parts: IntArray) = IntArray(w * h) { i -> val x = i % w; val y = i / w; (parts.lastOrNull { x >= it[0] && y >= it[1] && x < it[2] && y < it[3] }?.get(4) ?: back) or (0xFF shl 24) }
+    private fun hid(o: List<IntArray>, x: Int, y: Int) = o.any { x >= it[0] && y >= it[1] && x < it[2] && y < it[3] }
+    @Test fun onlyTheWordsArePaintedOver() {
+        val row = page(540, 84, 0x111314, intArrayOf(22, 12, 78, 68, 0x222527), intArrayOf(95, 16, 300, 40, 0xE1E4E6), intArrayOf(95, 48, 220, 64, 0xA0A6AA), intArrayOf(420, 30, 510, 84, 0x005620), intArrayOf(455, 50, 475, 70, 0xAAF0BE))
+        val plus = intArrayOf(420, 30, 510, 120); val o = LiveShot.ink(row, 540, listOf(plus))!!
+        for (y in 0 until 84) for (x in 0 until 540) { val c = row[y * 540 + x] and 0xFFFFFF; if (c != 0x111314 && x < 400) assertTrue("$x $y can be read", hid(o, x, y)) }
+        assertFalse("the plus is there to see", hid(o, 465, 60) || hid(o, 430, 40)); assertFalse("the plain place between them", hid(o, 360, 20) || hid(o, 360, 60))
+        assertTrue("a button with no colour of its own: painted over", LiveShot.ink(row, 540, listOf(intArrayOf(90, 10, 310, 70)))!!.let { hid(it, 200, 25) })
+        assertTrue("nobody said that a button lies there", hid(LiveShot.ink(row, 540)!!, 465, 60))
+        // Darker behind a menu: hard to read is not hidden
+        val dim = page(540, 84, 0x0A0B0C, intArrayOf(95, 16, 300, 40, 0x141516)); assertTrue(hid(LiveShot.ink(dim, 540)!!, 200, 25))
+        // A picture, colours that run into each other, or a button over nearly all of it: all of it is painted over
+        assertNull(LiveShot.ink(IntArray(540 * 84) { i -> (0xFF shl 24) or (i % 540 / 3 shl 16) or (i / 540 * 2) }, 540)); assertNull(LiveShot.ink(row, 540, listOf(intArrayOf(0, 0, 500, 84)))); assertNull(LiveShot.ink(IntArray(6), 3))
+        assertEquals("nothing there", 0, LiveShot.ink(page(200, 40, 0xFFFFFF), 200)!!.size)
+    }
+    @Test fun theSamePlaceSeenTwice() {
+        val a = IntArray(400) { it % 200 }; assertTrue(LiveShot.matches(a, a.copyOf())); assertTrue("a little lighter", LiveShot.matches(a, IntArray(400) { a[it] + 4 }))
+        assertFalse("the page moved in between", LiveShot.matches(a, IntArray(400) { a[(it + 60) % 400] })); assertFalse(LiveShot.matches(a, IntArray(399))); assertFalse(LiveShot.matches(IntArray(0), IntArray(0)))
+    }
     // The order in the service: checked, taken, checked again, painted, and only then made into what is sent
     @Test fun theWiring() {
         fun src(f: String) = listOf("src/main/java/zm/screenguide/$f", "app/src/main/java/zm/screenguide/$f").map { File(it) }.first { it.exists() }.readText()
         val g = src("GuideService.kt"); val p = g.substringAfter("private fun livePicture(").substringBefore("private fun liveBitmap()")
-        val order = listOf("val before = liveCover()", "liveBitmap()?.let", "val after = liveCover()", "if (!after.same(before)) return@let", "if (!before.full && hid) { hidden = true", "liveNow() ?: return@let", "c.drawRoundRect(", "if (before.full) out else liveCompose(out, base, before.front, ringAt, f)", "liveOwnParts(android.graphics.Canvas(show), s, own, f)", "show.compress(", "Server.liveScreen(lid, key, fresh, last, iid, pic)").map { p.indexOf(it) }
+        val order = listOf("val before = liveCover()", "liveBitmap()?.let", "val after = liveCover()", "if (!after.same(before)) return@let", "if (!before.full && hid) { hidden = true", "liveNow() ?: return@let", "liveWithout(s, app, ourAll, f)", "livePaint(c, s, r,", "if (before.full) out else liveCompose(out, base, before.front, ringAt, f)", "liveOwnParts(android.graphics.Canvas(show), s, own, f)", "show.compress(", "Server.liveScreen(lid, key, send, last, iid, pic)").map { p.indexOf(it) }
         assertTrue("$order", order.all { it > 0 } && order == order.sorted())
+        assertTrue("the app's own window is taken between the two checks too", p.indexOf("liveWindow()") in p.indexOf("val before = liveCover()")..p.indexOf("val after = liveCover()"))
         val c = g.substringAfter("private fun liveCover()").substringBefore("private fun letters("); assertTrue("every window is checked", c.contains("for (w in ws)") && c.contains("if (livePrivate(pkg, nodes, w, sh)) return LiveSeen(LiveNo.PRIVATE)"))
         assertTrue("an app that is opening is not private", c.contains("w.root ?: if (app) return LiveSeen(LiveNo.NOT_NOW)")); assertTrue("a private page leaves nothing behind", p.contains("if (hidden) { liveBase = null; liveStuck = emptyList() }"))
         assertTrue("beside a menu the page behind it shows through: only the menu's own parts are taken", c.contains("if (own.intersect(part)) front.add(own)") && g.contains("front.forEach { livePart(c, now, it, f, 0f) }"))

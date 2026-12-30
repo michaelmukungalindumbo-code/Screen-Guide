@@ -75,6 +75,8 @@ public class PretendChat extends Activity {
         page("contact", new String[] {"i|Back|chats"}, new String[] {"t|A friend", "i|Voice call, + 1 2 3 4 5 6 7 8 9 0 1 2|calling", "r|Phone + 1 2 3 4 5 6 7 8 9 0 1 2, Double tap to call.|calling", "t|+123 45 6789012", "r|History", "t|Dec 2026", "q|Choose|quick:Choose one:Rename"}, new String[] {});
         // Ngeya 0.6: files, a "+" that opens a menu on the same page and never reports its tap, a button made of a picture and words, and a page with its buttons low on the screen
         page("files", new String[] {"e|Search in files"}, new String[] {"r|Report one.pdf", "r|Report two.pdf", "r|Old list.xls", "r|Minutes.doc", "r|Photo of the class.jpg", "r|Exam papers.pdf", "r|Notes.txt"}, new String[] {"r|Home", "r|Starred", "r|Shared"});
+        page("filesmany", new String[] {"e|Search in files"}, new String[] {"r|Report one.pdf", "d|Recording 20261208 114352 part.mp4", "r|Old list.xls", "r|Minutes.doc", "r|Photo of the class.jpg", "r|Exam papers.pdf", "r|Notes.txt", "r|Plan.doc",
+            "d|Recording 20261209 093015 part.mp4", "r|Letters.doc"}, new String[] {"r|Home", "r|Starred", "r|Shared"});
         page("scanner", new String[] {"i|Close"}, new String[] {"t|Put the page in the frame", "t|\u2013", "t|\u2013", "t|\u2013", "t|\u2013", "t|\u2013", "t|\u2013", "r|Take a picture", "r|Auto capture"}, new String[] {"r|Manual"});
         // v0.177: pages that a helper must never see
         page("password", new String[] {"i|Back|chats"}, new String[] {"t|Sign in", "r|Forgot it?", "q|Choose|quick:Choose one:Rename"}, new String[] {"w|Secret word"});
@@ -103,12 +105,14 @@ public class PretendChat extends Activity {
         root.addView(row(p[2]));
         if (name.equals("chats")) root.addView(row(TABS));
         setContentView(root);
-        if (name.equals("files")) plus(root);
+        if (name.startsWith("files")) plus(root);
         if (name.equals("busy")) root.postDelayed(new Runnable() { public void run() { show("delete"); } }, 2500);
     }
     // "+" at the bottom right. Tapped: it is smaller, and six buttons are above it. Nothing says that it was tapped.
     private void plus(LinearLayout page) {
-        final android.widget.FrameLayout over = new android.widget.FrameLayout(this); setContentView(over); over.addView(page);
+        // quiet: what moves now is not told to anybody (as in some new apps), so a phone that only listens remembers where it began
+        final boolean[] quiet = {false};
+        final android.widget.FrameLayout over = new android.widget.FrameLayout(this) { @Override public boolean requestSendAccessibilityEvent(View c, android.view.accessibility.AccessibilityEvent e) { return !quiet[0] && super.requestSendAccessibilityEvent(c, e); } }; setContentView(over); over.addView(page);
         final LinearLayout menu = new LinearLayout(this); menu.setOrientation(LinearLayout.VERTICAL); menu.setGravity(Gravity.END);
         final TextView b = new TextView(this); b.setText(""); b.setContentDescription("Toggle menu"); b.setBackgroundColor(0xFF0B5D2A); b.setClickable(true);
         final android.widget.FrameLayout.LayoutParams at = new android.widget.FrameLayout.LayoutParams((int) (80 * dp), (int) (80 * dp), Gravity.END | Gravity.BOTTOM); at.setMargins(0, 0, (int) (12 * dp), (int) (70 * dp)); over.addView(b, at);
@@ -116,7 +120,8 @@ public class PretendChat extends Activity {
         b.setOnTouchListener(new View.OnTouchListener() { public boolean onTouch(View x, MotionEvent e) {
             if (e.getAction() != MotionEvent.ACTION_UP || menu.getParent() != null) return true;
             for (String s : new String[] {"Slides", "Sheets", "Docs", "Scan", "Upload", "Folder"}) menu.addView(pill(s));
-            over.addView(menu, up); at.width = at.height = (int) (52 * dp); b.setLayoutParams(at); return true;
+            menu.setTranslationX(70 * dp); over.addView(menu, up); at.width = at.height = (int) (52 * dp); b.setLayoutParams(at);
+            menu.postDelayed(new Runnable() { public void run() { quiet[0] = true; menu.setTranslationX(0); } }, 900); return true;
         } });
     }
     // A button without a name of its own: a picture (with the name, for screen readers) and the words beside it
@@ -137,6 +142,11 @@ public class PretendChat extends Activity {
         final String[] f = spec.split("\\|"); final String kind = f[0]; final String words = f[1];
         TextView v = kind.equals("e") || kind.equals("w") || kind.equals("x") ? new EditText(this) : new TextView(this);
         if (kind.equals("x")) { v.setHint(words); v.setAccessibilityDelegate(new View.AccessibilityDelegate() { @Override public void sendAccessibilityEvent(View h, int t) { if (t != android.view.accessibility.AccessibilityEvent.TYPE_VIEW_CLICKED) super.sendAccessibilityEvent(h, t); } }); return v; }
+        // A row that only has a name for screen readers: its words are drawn, and nobody can say where they are
+        if (kind.equals("d")) {
+            View d = new View(this) { final android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG); @Override protected void onDraw(android.graphics.Canvas c) { p.setColor(Color.BLACK); p.setTextSize(15 * dp); c.drawText(words, 6 * dp, 32 * dp, p); } };
+            d.setContentDescription(words + ", video"); d.setClickable(true); d.setLayoutParams(new LinearLayout.LayoutParams(-1, (int) (52 * dp))); return d;
+        }
         if (kind.equals("w")) { v.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD); v.setHint(words); return v; }
         v.setTextSize(wide ? 17 : 13); v.setTextColor(Color.BLACK); v.setGravity(wide ? Gravity.CENTER_VERTICAL : Gravity.CENTER); v.setPadding((int) (6 * dp), 0, (int) (6 * dp), 0);
         if (wide) v.setLayoutParams(new LinearLayout.LayoutParams(-1, (int) ((kind.equals("i") ? 110 : 52) * dp)));

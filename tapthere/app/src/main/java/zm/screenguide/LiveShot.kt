@@ -29,6 +29,53 @@ object LiveShot {
     fun cover(text: String, typed: Boolean = false): List<IntRange> = if (secret(text)) listOf(0 until text.length) else Numbers.places(text, typed)
     // One digit in a box of its own: a code is being typed
     fun oneDigit(text: String, box: Boolean) = box && text.trim().length == 1 && text.trim()[0].isDigit()
+    // Ngeya 0.7 (the owner, 30 Dec, two pictures of what the helper sees: "It's not polished"): a file's row in Google Drive only has a name for screen readers. With a long number in it the
+    // whole row was painted over, and with it the "+" and the open menu that lay on it: the helper did not see what to tap. Where the words are, the picture itself says: all that is not
+    // the plain background of that place is painted over, so nothing that can be read is left. px: its colours, w wide. maybe: other buttons that lie over it, drawn after it, with their
+    // own names (l, t, r, b): they stay to be seen when they have a colour of their own. null: there is no plain background: all of it is painted over.
+    const val CELL = 4
+    fun ink(px: IntArray, w: Int, maybe: List<IntArray> = emptyList()): List<IntArray>? {
+        if (w < CELL || px.size < w * CELL) return null
+        val h = px.size / w; val all = w * h
+        fun far(a: Int, b: Int) = maxOf(Math.abs((a shr 16 and 255) - (b shr 16 and 255)), Math.abs((a shr 8 and 255) - (b shr 8 and 255)), Math.abs((a and 255) - (b and 255)))
+        // The colour there is most of, and how much of it (a part of the places is enough to know)
+        fun most(l: Int, t: Int, r: Int, b: Int, out: BooleanArray?): IntArray? {
+            val step = maxOf(1, Math.sqrt((r - l).toDouble() * (b - t) / 4000).toInt()); val c = IntArray(((r - l) / step + 1) * ((b - t) / step + 1)); var n = 0
+            for (y in t until b step step) for (x in l until r step step) if (out == null || !out[y * w + x]) c[n++] = px[y * w + x] and 0xFFFFFF
+            if (n == 0) return null
+            c.sort(0, n); var best = 0; var many = 0; var k = 0
+            while (k < n) { var e = k; while (e < n && c[e] == c[k]) e++; if (e - k > many) { many = e - k; best = c[k] }; k = e }
+            var near = 0; for (q in 0 until n) if (far(c[q], best) <= PLAIN) near++
+            return intArrayOf(best, near * 100 / n, n * step * step)
+        }
+        val on = maybe.map { intArrayOf(it[0].coerceIn(0, w), it[1].coerceIn(0, h), it[2].coerceIn(0, w), it[3].coerceIn(0, h)) }.filter { it[2] > it[0] && it[3] > it[1] }
+        fun mark(b: BooleanArray, r: IntArray) { for (y in r[1] until r[3]) b.fill(true, y * w + r[0], y * w + r[2]) }
+        val under = if (on.isEmpty()) null else BooleanArray(all).also { b -> on.forEach { mark(b, it) } }
+        val ground = most(0, 0, w, h, under) ?: return null
+        if (ground[2] < all * 0.15 || ground[1] < 45) return null
+        val back = ground[0]; val over = BooleanArray(all)
+        for (r in on) most(r[0], r[1], r[2], r[3], null)?.let { if (it[1] >= 40 && far(it[0], back) > 16) mark(over, r) }
+        val gw = (w + CELL - 1) / CELL; val gh = (h + CELL - 1) / CELL; val cell = BooleanArray(gw * gh)
+        for (i in 0 until all) if (!over[i] && far(px[i], back) > PLAIN) cell[i / w / CELL * gw + i % w / CELL] = true
+        val out = ArrayList<IntArray>(); var y = 0
+        while (y < gh) {
+            if ((0 until gw).none { cell[y * gw + it] }) { y++; continue }
+            var e = y; while (e < gh && (0 until gw).any { cell[e * gw + it] }) e++
+            fun col(c: Int) = (y until e).any { cell[it * gw + c] }
+            var x = 0
+            while (x < gw) {   // words close to each other are one piece
+                if (!col(x)) { x++; continue }
+                var to = x + 1; var c = to; while (c < gw && c - to < 4) { if (col(c)) to = c + 1; c++ }
+                val rows = (y until e).filter { r -> (x until to).any { cell[r * gw + it] } }
+                out.add(intArrayOf(x * CELL, rows.first() * CELL, minOf(w, to * CELL), minOf(h, (rows.last() + 1) * CELL))); x = to
+            }
+            y = e
+        }
+        return if (out.size > 40) null else out
+    }
+    private const val PLAIN = 6   // so near the background that nobody can read it, also on a page that is darker behind a menu
+    // Is it the same place, seen in two ways? The edge round our own buttons, in the picture of the whole screen and in the picture of the app alone (grey)
+    fun matches(a: IntArray, b: IntArray): Boolean = a.isNotEmpty() && a.size == b.size && a.indices.sumOf { Math.abs(a[it] - b[it]) } <= a.size * 8 && a.indices.count { Math.abs(a[it] - b[it]) > 40 } <= a.size * 0.06
     // Only a name for screen readers, with a number in it: on the screen it is a small picture (the call button), which shows no number
     fun onlyIcon(w: Int, h: Int, density: Float) = w <= 72 * density && h <= 72 * density
 

@@ -313,7 +313,7 @@ class HelpHome : Activity() {
             runOnUiThread {
                 busy = false; note = if (r.ok) "" else r.message
                 if (r.ok) {
-                    Guides.active = null; Teach.on = false; Live.start(r.id, r.key, r.url, show); Helpers.now = o?.number ?: ""; Helpers.byWhatsApp = false
+                    Guides.active = null; Teach.on = false; Live.start(r.id, r.key, r.url, show); Live.ringThere = r.ring; Helpers.now = o?.number ?: ""; Helpers.byWhatsApp = false
                     Helpers.choosing = o != null && Helpers.way(o, chat(o) != null) == Helpers.ASK; if (Helpers.choosing) Live.sending = System.currentTimeMillis()
                     if (agreed != null) try { ScreenShare.start(this, agreed.first, agreed.second) } catch (_: Exception) { Live.pictures = false }
                     Stats.inc(this, "live_started"); if (show) Stats.inc(this, "live_pictures")

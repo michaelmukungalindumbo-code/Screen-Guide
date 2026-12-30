@@ -831,7 +831,7 @@ class GuideService : AccessibilityService(), TextToSpeech.OnInitListener {
     private var liveThumb: IntArray? = null; private var liveOurs = ""; private var livePicText: String? = null; private var livePlace: Set<String>? = null
 
     private fun liveEvent(e: AccessibilityEvent) {
-        if (e.packageName?.toString() != packageName) { liveDirty = true; if (e.eventType == AccessibilityEvent.TYPE_VIEW_CLICKED || e.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) { liveInARow = 0; liveFails = 0; if (liveRunning && Live.helper && livePics()) liveSoon(LiveShot.SOON_MS) } }
+        if (e.packageName?.toString() != packageName) { liveDirty = true; liveMovedAt = System.currentTimeMillis(); if (e.eventType == AccessibilityEvent.TYPE_VIEW_CLICKED || e.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) { liveInARow = 0; liveFails = 0; if (liveRunning && Live.helper && livePics()) liveSoon(LiveShot.SOON_MS) } }
         if (e.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) { if (Live.answering) { liveAway(); liveSoon(100) }; liveSide() }
         if (!liveRunning) { liveRunning = true; liveLastSent = null; handler.post(liveRun) }
         if (e.packageName?.toString() == packageName || livePoint == null) return
@@ -1000,12 +1000,12 @@ class GuideService : AccessibilityService(), TextToSpeech.OnInitListener {
     }
     // What was found on the screen. rects: to paint over; front: the parts that could be checked; full: that is the whole screen. no: no picture of it.
     private enum class LiveNo { PRIVATE, NOT_NOW }
-    private class LiveSeen(val no: LiveNo?, val rects: List<Rect> = emptyList(), val front: List<Rect> = emptyList(), val full: Boolean = false) {
+    private class LiveSeen(val no: LiveNo?, val rects: List<Rect> = emptyList(), val front: List<Rect> = emptyList(), val full: Boolean = false, val loose: Map<Rect, List<Rect>> = emptyMap()) {   // loose (0.7): only its words are painted over (LiveShot.ink), and what lies over it
         fun same(o: LiveSeen) = no == o.no && rects == o.rects && full == o.full && (full || front == o.front)
     }
     // Every window on the screen is checked. v0.179: an app that is just opening cannot be yet: not now, which is not "private".
     private fun liveCover(): LiveSeen {
-        val out = ArrayList<Rect>(); val front = ArrayList<Rect>(); var full = false; val ws = try { windows } catch (_: Exception) { null } ?: return LiveSeen(LiveNo.NOT_NOW)
+        val out = ArrayList<Rect>(); val loose = HashMap<Rect, List<Rect>>(); val front = ArrayList<Rect>(); var full = false; val ws = try { windows } catch (_: Exception) { null } ?: return LiveSeen(LiveNo.NOT_NOW)
         if (ws.isEmpty()) return LiveSeen(LiveNo.NOT_NOW)
         val (sw, sh) = liveSize(); val all = Rect(0, 0, sw, sh); val dens = resources.displayMetrics.density
         for (w in ws) {
@@ -1014,12 +1014,15 @@ class GuideService : AccessibilityService(), TextToSpeech.OnInitListener {
             val root = w.root ?: if (app) return LiveSeen(LiveNo.NOT_NOW) else continue
             val pkg = root.packageName?.toString() ?: ""
             if (pkg == packageName) return LiveSeen(if (Live.answering || Live.closing) LiveNo.NOT_NOW else LiveNo.PRIVATE)
-            val nodes = ArrayList<AccessibilityNodeInfo>(); val q = ArrayDeque<AccessibilityNodeInfo>(); q.add(root)
+            val nodes = ArrayList<AccessibilityNodeInfo>(); val spot = ArrayList<Int>(); val tree = LiveTree(); val q = ArrayDeque<AccessibilityNodeInfo>(); q.add(root); tree.add(-1, 0, root); var at = 0
             while (q.isNotEmpty()) {
                 if (nodes.size > LiveShot.MOST) return LiveSeen(LiveNo.NOT_NOW)
-                val n = q.removeFirst(); if (n.isVisibleToUser) nodes.add(n)
-                for (i in 0 until n.childCount) n.getChild(i)?.let { q.add(it) }
+                val n = q.removeFirst(); if (n.isVisibleToUser) { nodes.add(n); spot.add(at) }
+                for (i in 0 until n.childCount) n.getChild(i)?.let { q.add(it); tree.add(at, i, it) }
+                at++
             }
+            // The buttons that lie over this one, and are drawn after it
+            fun over(k: Int, r: Rect): List<Rect> = nodes.indices.mapNotNull { j -> if (j != k && nodes[j].isClickable) Rect().also { nodes[j].getBoundsInScreen(it) }.takeIf { Rect.intersects(it, r) && it.width().toLong() * it.height() < sw.toLong() * sh / 4 && tree.later(spot[k], spot[j]) } else null }
             if (livePrivate(pkg, nodes, w, sh)) return LiveSeen(LiveNo.PRIVATE)
             val part = Rect(); root.getBoundsInScreen(part)
             if (app && !LiveShot.seeThrough(pkg) && LiveShot.wholeScreen(part.left, part.top, part.right, part.bottom, sw, sh)) { full = true; front.add(part) }
@@ -1028,14 +1031,25 @@ class GuideService : AccessibilityService(), TextToSpeech.OnInitListener {
                 for (n in nodes) if (!n.text.isNullOrBlank() || !n.contentDescription.isNullOrBlank() || n.isClickable) { n.getBoundsInScreen(r); if (r.width().toLong() * r.height() < sw.toLong() * sh * 85 / 100) own.union(r) }
                 if (own.intersect(part)) front.add(own)
             }
-            for (n in nodes) {
+            for ((k, n) in nodes.withIndex()) {
                 val t = n.text?.toString() ?: ""; val r = Rect(); n.getBoundsInScreen(r); if (r.isEmpty) continue
                 if (LiveShot.oneDigit(t, n.isEditable)) { out.add(r); continue }
-                if (t.isNotEmpty()) for (at in LiveShot.cover(t, n.isEditable)) out.add(letters(n, at, t.length) ?: r)
-                else { val c = n.contentDescription?.toString() ?: ""; if (c.isNotEmpty() && n.childCount == 0 && LiveShot.cover(c).isNotEmpty() && !LiveShot.onlyIcon(r.width(), r.height(), dens)) out.add(r) }
+                if (t.isNotEmpty()) for (at in LiveShot.cover(t, n.isEditable)) out.add(letters(n, at, t.length) ?: r.also { loose[it] = over(k, it) })
+                else { val c = n.contentDescription?.toString() ?: ""; if (c.isNotEmpty() && n.childCount == 0 && LiveShot.cover(c).isNotEmpty() && !LiveShot.onlyIcon(r.width(), r.height(), dens)) { out.add(r); loose[r] = over(k, r) } }
             }
         }
-        return LiveSeen(null, out, front, full)
+        return LiveSeen(null, out, front, full, loose)
+    }
+    // Which of two parts of a page is drawn later, and so lies over the other? Not when one is inside the other.
+    private class LiveTree {
+        private val up = ArrayList<Int>(); private val nr = ArrayList<Int>(); private val drawn = ArrayList<Int>(); private val deep = ArrayList<Int>()
+        fun add(parent: Int, i: Int, n: AccessibilityNodeInfo) { up.add(parent); nr.add(i); drawn.add(n.drawingOrder); deep.add(if (parent < 0) 0 else deep[parent] + 1) }
+        fun later(a: Int, b: Int): Boolean {
+            var i = a; var j = b; while (deep[i] > deep[j]) i = up[i]; while (deep[j] > deep[i]) j = up[j]
+            if (i == j) return false
+            while (up[i] != up[j]) { i = up[i]; j = up[j] }
+            return if (drawn[i] > 0 && drawn[j] > 0 && drawn[i] != drawn[j]) drawn[j] > drawn[i] else nr[j] > nr[i]
+        }
     }
     // Where these letters are on the screen, when the app can say (Android 8 and later); null: the whole text is painted over
     private fun letters(n: AccessibilityNodeInfo, at: IntRange, all: Int): Rect? {
@@ -1056,7 +1070,7 @@ class GuideService : AccessibilityService(), TextToSpeech.OnInitListener {
         return LiveShot.networkMenu(pkg, h, sh, nodes.any { it.isCheckable })
     }
     // v0.179: the last checked picture of a whole screen (what is behind a menu is taken from it), and how the painted places looked
-    private var liveBase: Bitmap? = null; private var liveStuck: List<Pair<Rect, IntArray>> = emptyList()
+    private var liveBase: Bitmap? = null; private var liveStuck: List<Pair<Rect, IntArray>> = emptyList(); private var liveLoose: Set<Rect> = emptySet()
     private fun grey(px: IntArray) = IntArray(px.size) { i -> val x = px[i]; ((x shr 16 and 255) * 3 + (x shr 8 and 255) * 6 + (x and 255)) / 10 }
     private fun patch(b: Bitmap, r: Rect, f: Float): IntArray? {
         val l = (r.left * f).toInt().coerceIn(0, b.width - 2); val t = (r.top * f).toInt().coerceIn(0, b.height - 2); val w = (r.width() * f).toInt().coerceIn(1, b.width - l); val h = (r.height() * f).toInt().coerceIn(1, b.height - t)
@@ -1085,6 +1099,46 @@ class GuideService : AccessibilityService(), TextToSpeech.OnInitListener {
         if (ringAt != null) c.drawRoundRect(ringAt.left * f - 4 * d, ringAt.top * f - 4 * d, ringAt.right * f + 4 * d, ringAt.bottom * f + 4 * d, 12 * d, 12 * d, android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFE9A23B.toInt(); style = android.graphics.Paint.Style.STROKE; strokeWidth = 4 * d })
         return o
     }
+    // 0.7: our own card, ring and buttons lay over what the helper looked for. Android 14 and newer can also give the app's own window, without them. It is only used for the places
+    // under ours, and only when it is the same all round them; the picture of the whole screen, and all that is checked and painted in it, stay as they are. false: they stay in the picture.
+    private fun liveWindow(): Pair<Bitmap, Rect>? {
+        val w = try { windows } catch (_: Exception) { return null }.filter { it.type == AccessibilityWindowInfo.TYPE_APPLICATION }.singleOrNull() ?: return null; val at = Rect(); w.getBoundsInScreen(at)
+        Live.windowIs?.let { return it()?.let { b -> b to Rect(0, 0, liveSize().first, liveSize().second) } }
+        if (Build.VERSION.SDK_INT < 34 || ScreenShare.on) return null
+        val got = java.util.concurrent.LinkedBlockingQueue<java.util.Optional<Bitmap>>()
+        try {
+            takeScreenshotOfWindow(w.id, { it.run() }, object : TakeScreenshotCallback {
+                override fun onSuccess(result: ScreenshotResult) {
+                    val b = try { Bitmap.wrapHardwareBuffer(result.hardwareBuffer, result.colorSpace)?.copy(Bitmap.Config.ARGB_8888, false) } catch (_: Exception) { null } catch (_: OutOfMemoryError) { null }
+                    try { result.hardwareBuffer.close() } catch (_: Exception) {}
+                    got.offer(java.util.Optional.ofNullable(b))
+                }
+                override fun onFailure(errorCode: Int) { got.offer(java.util.Optional.empty()) }
+            })
+        } catch (_: Exception) { return null }
+        val b = got.poll(2, java.util.concurrent.TimeUnit.SECONDS)?.orElse(null) ?: return null
+        return if (Math.abs(b.width - at.width()) <= 2 && Math.abs(b.height - at.height()) <= 2) b to at else null
+    }
+    private fun liveWithout(s: Bitmap, window: Pair<Bitmap, Rect>, ours: List<Rect>, f: Float): Boolean {
+        val app = Bitmap.createBitmap(s.width, s.height, Bitmap.Config.ARGB_8888); val to = window.second
+        android.graphics.Canvas(app).drawBitmap(window.first, null, android.graphics.RectF(to.left * f, to.top * f, to.right * f, to.bottom * f), android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG))
+        val shade = (16 * resources.displayMetrics.density * f).toInt(); val edge = maxOf(4, shade / 2)
+        val parts = ours.map { Rect((it.left * f).toInt() - shade, (it.top * f).toInt() - shade, (it.right * f).toInt() + shade, (it.bottom * f).toInt() + shade).apply { if (!intersect(0, 0, s.width, s.height)) setEmpty() } }.filter { !it.isEmpty }
+        val a = ArrayList<Int>(); val b = ArrayList<Int>()
+        for (r in parts) for (y in maxOf(0, r.top - edge) until minOf(s.height, r.bottom + edge) step 2) for (x in maxOf(0, r.left - edge) until minOf(s.width, r.right + edge) step 2) if (parts.none { it.contains(x, y) }) { a.add(s.getPixel(x, y)); b.add(app.getPixel(x, y)) }
+        if (parts.isEmpty() || !LiveShot.matches(grey(a.toIntArray()), grey(b.toIntArray()))) return false
+        val c = android.graphics.Canvas(s); parts.forEach { c.drawBitmap(app, it, it, null) }; return true
+    }
+    // One place to paint over: its words, or all of it
+    private fun livePaint(c: android.graphics.Canvas, s: Bitmap, r: Rect, over: List<Rect>?, f: Float, p: android.graphics.Paint) {
+        val at = Rect((r.left * f).toInt(), (r.top * f).toInt(), (r.right * f).toInt() + 1, (r.bottom * f).toInt() + 1)
+        if (over != null && at.intersect(0, 0, s.width, s.height)) {
+            val px = IntArray(at.width() * at.height()); s.getPixels(px, 0, at.width(), at.left, at.top, at.width(), at.height())
+            val pieces = LiveShot.ink(px, at.width(), over.map { intArrayOf((it.left * f).toInt() - at.left, (it.top * f).toInt() - at.top, (it.right * f).toInt() + 1 - at.left, (it.bottom * f).toInt() + 1 - at.top) })
+            if (pieces != null) { pieces.forEach { c.drawRoundRect(at.left + it[0] - 2f, at.top + it[1] - 2f, at.left + it[2] + 2f, at.top + it[3] + 2f, 5f, 5f, p) }; return }
+        }
+        c.drawRoundRect(r.left * f - 1, r.top * f - 1, r.right * f + 1, r.bottom * f + 1, 6f, 6f, p)
+    }
     private fun livePicture(lid: String, snap: JSONObject, text: String) {
         val now = System.currentTimeMillis()
         val ours = "${Guides.onRing}|${Guides.onCard}"; val words = text != livePicText
@@ -1095,13 +1149,14 @@ class GuideService : AccessibilityService(), TextToSpeech.OnInitListener {
         val (sw, sh) = liveSize(); val was = if (ours == liveOurs && !words) liveThumb else null
         fun onScreen(vs: List<View?>) = vs.filterNotNull().filter { it.isShown && it.width > 0 }.map { v -> val at = IntArray(2); v.getLocationOnScreen(at); Rect(at[0], at[1], at[0] + v.width, at[1] + v.height) }
         val mine = onScreen(listOf(labelBox, controls, dbg, ring, swipe)).map { intArrayOf(it.left * LiveShot.TW / sw - 1, it.top * LiveShot.TH / sh - 1, it.right * LiveShot.TW / sw + 1, it.bottom * LiveShot.TH / sh + 1) }
-        val own = onScreen(listOf(labelBox, controls)); val ringAt = Guides.onRing?.let { Rect(it) }
-        val key = Live.key; val last = Live.lastPoint; val iid = Server.installId(this); val hid = liveHid; val base = liveBase; val stuck = liveStuck
+        val own = onScreen(listOf(labelBox, controls)); val ourAll = if (Live.ringThere) onScreen(listOf(labelBox, controls, dbg, ring, swipe, infoCard)) else null; val ringAt = Guides.onRing?.let { Rect(it) }
+        val key = Live.key; val last = Live.lastPoint; val iid = Server.installId(this); val hid = liveHid; val base = liveBase; val stuck = liveStuck; val wasLoose = liveLoose; var nowLoose: Set<Rect>? = null
         Thread {
-            var pic = ""; var thumb: IntArray? = null; var hidden = false; var same = false; var fresh = snap; var newBase: Bitmap? = null; var newStuck: List<Pair<Rect, IntArray>>? = null
+            var pic = ""; var thumb: IntArray? = null; var hidden = false; var same = false; var fresh = snap; var newBase: Bitmap? = null; var newStuck: List<Pair<Rect, IntArray>>? = null; var clean = false
             try {
                 val before = liveCover(); if (before.no == LiveNo.PRIVATE) hidden = true
                 else if (before.no == null) liveBitmap()?.let { b ->
+                    val app = if (ourAll != null && before.full && ourAll.isNotEmpty()) liveWindow() else null
                     // Something moved while it was taken: a number could be beside its paint. Not this one, then.
                     val after = liveCover(); if (after.no == LiveNo.PRIVATE) { hidden = true; return@let }
                     if (!after.same(before)) return@let
@@ -1111,16 +1166,18 @@ class GuideService : AccessibilityService(), TextToSpeech.OnInitListener {
                     if (then.optBoolean("private")) { hidden = true; return@let }
                     if (!LiveShot.steady(liveItems(snap), liveItems(then))) return@let   // the page was still moving: the buttons would not be where the picture has them
                     fresh = then
-                    val h = b.height * LiveShot.WIDTH / b.width; val s = Bitmap.createScaledBitmap(b, LiveShot.WIDTH, h, true); val f = LiveShot.WIDTH / sw.toFloat()   // from places on the screen to places in the picture
+                    val h = b.height * LiveShot.WIDTH / b.width; val s = Bitmap.createScaledBitmap(b, LiveShot.WIDTH, h, true).copy(Bitmap.Config.ARGB_8888, true); val f = LiveShot.WIDTH / sw.toFloat()   // from places on the screen to places in the picture
+                    clean = ourAll != null && before.full && (ourAll.isEmpty() || app != null && liveWithout(s, app, ourAll, f))
                     // What was painted over a moment ago and looks the same now, though nobody told of it (it shows through a window over it)
                     val still = stuck.filter { (r, p) -> before.rects.none { Rect.intersects(it, r) } && patch(s, r, f)?.let { LiveShot.alike(p, it) } == true }
+                    if (before.full) nowLoose = before.loose.keys + still.map { it.first }.filter { it in wasLoose }
                     if (before.full) newStuck = still + before.rects.take(60).mapNotNull { r -> patch(s, r, f)?.let { r to it } }
                     val out = s.copy(Bitmap.Config.ARGB_8888, true)
                     val c = android.graphics.Canvas(out); val p = android.graphics.Paint().apply { color = 0xFF3A4A4F.toInt() }
-                    for (r in before.rects + still.map { it.first }) c.drawRoundRect(r.left * f - 1, r.top * f - 1, r.right * f + 1, r.bottom * f + 1, 6f, 6f, p)
+                    for (r in before.rects + still.map { it.first }) livePaint(c, s, r, if (r in before.loose) before.loose[r] else if (r in wasLoose) emptyList() else null, f, p)
                     val show = if (before.full) out else liveCompose(out, base, before.front, ringAt, f)
                     if (before.full) newBase = out.copy(Bitmap.Config.ARGB_8888, false)   // without our own card, which may be gone or elsewhere by then
-                    liveOwnParts(android.graphics.Canvas(show), s, own, f)
+                    if (!clean) liveOwnParts(android.graphics.Canvas(show), s, own, f)
                     val px = IntArray(LiveShot.TW * LiveShot.TH); Bitmap.createScaledBitmap(show, LiveShot.TW, LiveShot.TH, true).getPixels(px, 0, LiveShot.TW, 0, 0, LiveShot.TW, LiveShot.TH)
                     val t = grey(px); thumb = t
                     if (!LiveShot.changed(was, t, mine)) { same = true; return@let }
@@ -1129,12 +1186,14 @@ class GuideService : AccessibilityService(), TextToSpeech.OnInitListener {
                 }
             } catch (_: Exception) { } catch (_: OutOfMemoryError) { }
             if (hidden && hid) same = true   // they know already
+            // Without our own ring in the picture, the page is told where it is
+            val send = if (!clean) fresh else JSONObject(fresh.toString()).put("clean", true).apply { ringAt?.let { put("ring", JSONArray().put(it.left / sw.toDouble()).put(it.top / sh.toDouble()).put(it.width() / sw.toDouble()).put(it.height() / sh.toDouble())) } }
             val r = if (same) null else if (hidden) Server.liveScreen(lid, key, JSONObject().put("private", true).put("app", snap.optString("app")), last, iid)
-                else if (pic.isNotEmpty() && Live.id == lid && Live.pictures) Server.liveScreen(lid, key, fresh, last, iid, pic) else null
+                else if (pic.isNotEmpty() && Live.id == lid && Live.pictures) Server.liveScreen(lid, key, send, last, iid, pic) else null
             handler.post {
                 livePicBusy = false
                 if (Live.id != lid) return@post
-                if (hidden) { liveBase = null; liveStuck = emptyList() } else { newBase?.let { liveBase = it }; newStuck?.let { liveStuck = it } }
+                if (hidden) { liveBase = null; liveStuck = emptyList() } else { newBase?.let { liveBase = it }; newStuck?.let { liveStuck = it }; nowLoose?.let { liveLoose = it } }
                 if (same) { liveInARow = 0; liveFails = 0; return@post }
                 if (r == null && Live.answering) { liveDirty = true; livePicText = null; return@post }   // v0.180: not a picture that did not work
                 if (r == null || !r.ok) {   // not this time: soon again; the words, after a few that did not work
@@ -1166,9 +1225,18 @@ class GuideService : AccessibilityService(), TextToSpeech.OnInitListener {
         return got.poll(4, java.util.concurrent.TimeUnit.SECONDS)?.orElse(null)
     }
 
+    // 0.7: buttons that slide or grow into their place (the menu of Google Drive's "+") were remembered where they began, so the helper's tap on "Scan" went to the file behind it. While a
+    // page moves, and once more after it, the phone asks again where everything is.
+    private var liveMovedAt = 0L; private var liveFreshAt = 0L
+    private fun liveFresh() {
+        val now = System.currentTimeMillis(); if (now - liveMovedAt > 3500 || now - liveFreshAt < 900) return
+        liveFreshAt = now
+        try { if (Build.VERSION.SDK_INT >= 33) clearCache() else rootInActiveWindow?.let { r -> candidates(r).filter { it.isClickable }.take(40).forEach { it.refresh() } } } catch (_: Exception) {}
+    }
     // This screen as boxes of words, in fractions of the screen, for the helper's page.
     private fun liveSnapshot(): JSONObject? {
         if (Live.answering) return null   // v0.180: our panel is in front; what is behind it, a moment later
+        liveFresh()
         val root = rootInActiveWindow ?: return null
         val pkg = root.packageName?.toString() ?: return null
         if (pkg == packageName && Live.closing) return null
@@ -1207,6 +1275,7 @@ class GuideService : AccessibilityService(), TextToSpeech.OnInitListener {
         if (!quiet) { liveHeard = null; hush() }
         val l = Guides.lang
         liveJoinCard = false; hideInfo(); livePlace = null; livePoint = p; livePointAt = System.currentTimeMillis(); liveGone = 0; liveTaps = null; livePkg = null; liveBoxIn = false; liveBoxBefore = null
+        if (p.optBoolean("spot")) liveSnap(p)
         liveWin = -1; liveWas = null; liveNow = emptySet(); liveSized = null; liveOpen = 0; liveIcon = false
         val at = if (p.has("x")) liveFind(p) else null
         if (at != null) livePkg = liveFront()
@@ -1219,6 +1288,13 @@ class GuideService : AccessibilityService(), TextToSpeech.OnInitListener {
         if (!quiet) { speak(Step(emptyList(), mapOf(l to say), null)); buzz(false) }
         if (at != null || !p.has("x")) liveShown(p)
         liveLookSoon(400); if (livePics()) liveSoon(LiveShot.SOON_MS)   // v0.179: the helper sees the ring at once
+    }
+    // 0.7: the helper tapped a place on the picture where their page knew of no button, but there is one now: the whole button, with its name
+    private fun liveSnap(p: JSONObject) {
+        val root = rootInActiveWindow ?: return; val (dw, dh) = liveSize(); val x = ((p.optDouble("x") + p.optDouble("w") / 2) * dw).toInt(); val y = ((p.optDouble("y") + p.optDouble("h") / 2) * dh).toInt()
+        val (n, r) = (popupNodes() + candidates(root)).filter { it.isVisibleToUser && tappable(it) && LiveLook.named(liveName(it)) != null }.map { n -> n to liveWhole(n, Rect().also { n.getBoundsInScreen(it) }) }
+            .filter { it.second.contains(x, y) && it.second.width().toLong() * it.second.height() < dw.toLong() * dh / 5 }.minByOrNull { it.second.width().toLong() * it.second.height() } ?: return
+        p.remove("spot"); p.put("label", LiveLook.clean(liveName(n))).put("x", r.left / dw.toDouble()).put("y", r.top / dh.toDouble()).put("w", r.width() / dw.toDouble()).put("h", r.height() / dh.toDouble())
     }
     // It is on their screen now, or its voice has begun: the helper's page says so without waiting for the next picture (3.8 seconds in the owner's test)
     private fun liveShown(p: JSONObject) { if (p.optInt("id") > Live.shown) { Live.shown = p.optInt("id"); liveSoon(50) } }
