@@ -100,6 +100,8 @@ class LiveShotTest {
         val dim = page(540, 84, 0x0A0B0C, intArrayOf(95, 16, 300, 40, 0x141516)); assertTrue(hid(LiveShot.ink(dim, 540)!!.pieces, 200, 25))
         // A picture, colours that run into each other, or a button over nearly all of it: all of it is painted over
         assertNull(LiveShot.ink(IntArray(540 * 84) { i -> (0xFF shl 24) or (i % 540 / 3 shl 16) or (i / 540 * 2) }, 540)); assertNull(LiveShot.ink(row, 540, listOf(intArrayOf(0, 0, 500, 84)))); assertNull(LiveShot.ink(IntArray(6), 3))
+        assertEquals("a line of the next row at its edge is no word", 0, LiveShot.ink(page(300, 80, 0xBFD8CC, intArrayOf(0, 0, 300, 1, 0xFFFFFF), intArrayOf(0, 78, 300, 80, 0xFFFFFF)), 300)!!.pieces.size)
+        val tight = LiveShot.ink(page(300, 40, 0xFFFFFF, intArrayOf(0, 0, 60, 40, 0x000000)), 300)!!.pieces.single(); assertTrue("words up to the edge: ${tight.toList()}", tight[0] - 2 <= 0 && tight[1] - 2 <= 0 && tight[3] + 2 >= 40)
         assertEquals("nothing there", 0, LiveShot.ink(page(200, 40, 0xFFFFFF), 200)!!.pieces.size)
     }
     @Test fun theSamePlaceSeenTwice() {

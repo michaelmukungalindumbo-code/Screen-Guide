@@ -58,6 +58,8 @@ object LiveShot {
         val known = if (own.isEmpty()) all else BooleanArray(all).let { b -> own.forEach { r -> mark(b, r) }; b.count { !it } }   // under ours nothing is known
         if (ground[2] < known * 0.15 || ground[2] < 60 || ground[1] < 45) return null
         val back = ground[0]; val over = BooleanArray(all); own.forEach { mark(over, it) }
+        // The two dots at its own edge may belong to what is beside it. Words that reach them are painted over with the rest: each piece is two dots larger than its words.
+        if (w > 12 && h > 12) { mark(over, intArrayOf(0, 0, w, 2)); mark(over, intArrayOf(0, h - 2, w, h)); mark(over, intArrayOf(0, 0, 2, h)); mark(over, intArrayOf(w - 2, 0, w, h)) }
         // A button that lies over it, as it is drawn: in its round corners the row can still be read. Its soft edge, two dots wide, is part of it.
         for (r in on) { val m = most(r[0], r[1], r[2], r[3], null) ?: continue; if (m[1] < 40 || far(m[0], back) <= 16) continue
             for (y in r[1] until r[3]) {
