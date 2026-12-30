@@ -55,9 +55,18 @@ object LiveShot {
         fun mark(b: BooleanArray, r: IntArray) { for (y in r[1] until r[3]) b.fill(true, y * w + r[0], y * w + r[2]) }
         val under = if (on.isEmpty() && own.isEmpty()) null else BooleanArray(all).also { b -> (on + own).forEach { mark(b, it) } }
         val ground = most(0, 0, w, h, under) ?: return null
-        if (ground[2] < all * 0.15 || ground[1] < 45) return null
+        val known = if (own.isEmpty()) all else BooleanArray(all).let { b -> own.forEach { r -> mark(b, r) }; b.count { !it } }   // under ours nothing is known
+        if (ground[2] < known * 0.15 || ground[2] < 60 || ground[1] < 45) return null
         val back = ground[0]; val over = BooleanArray(all); own.forEach { mark(over, it) }
-        for (r in on) most(r[0], r[1], r[2], r[3], null)?.let { if (it[1] >= 40 && far(it[0], back) > 16) mark(over, r) }
+        // A button that lies over it, as it is drawn: in its round corners the row can still be read. Its soft edge, two dots wide, is part of it.
+        for (r in on) { val m = most(r[0], r[1], r[2], r[3], null) ?: continue; if (m[1] < 40 || far(m[0], back) <= 16) continue
+            for (y in r[1] until r[3]) {
+                var a = r[0]; while (a < r[2] && far(px[y * w + a], m[0]) > PLAIN) a++
+                if (a == r[2]) continue
+                var b = r[2] - 1; while (far(px[y * w + b], m[0]) > PLAIN) b--
+                for (v in maxOf(0, y - 2)..minOf(h - 1, y + 2)) over.fill(true, v * w + maxOf(0, a - 2), v * w + minOf(w, b + 3))
+            }
+        }
         val gw = (w + CELL - 1) / CELL; val gh = (h + CELL - 1) / CELL; val cell = BooleanArray(gw * gh)
         for (i in 0 until all) if (!over[i] && far(px[i], back) > PLAIN) cell[i / w / CELL * gw + i % w / CELL] = true
         val out = ArrayList<IntArray>(); var y = 0

@@ -89,6 +89,13 @@ class LiveShotTest {
         // Our own buttons over the end of the row: the words are one piece, and not all of the row to its end. Under ours nothing is known, so it gets the plain colour.
         val mine = page(540, 84, 0x111314, intArrayOf(95, 16, 300, 40, 0xE1E4E6), intArrayOf(290, 0, 540, 84, 0xFFFFFF)); val q = LiveShot.ink(mine, 540, emptyList(), listOf(intArrayOf(290, -20, 560, 200)))!!
         assertEquals(0x111314, q.back); assertEquals(1, q.pieces.size); assertTrue(hid(q.pieces, 200, 25)); assertFalse(hid(q.pieces, 400, 40) || hid(q.pieces, 200, 60))
+        // Nearly all of the row is under our card: what is left of it has a plain background too
+        assertTrue(LiveShot.ink(mine, 540, emptyList(), listOf(intArrayOf(20, 0, 540, 84))) != null)
+        // A round button: a digit in its corner is painted over, the button is not, and there is no line beside it (its edge is a mix of both colours)
+        val round = IntArray(540 * 84) { i -> val x = i % 540; val y = i / 540; val dx = maxOf(0, maxOf(340 - x, x - 460)); val dy = y - 42; val r = Math.sqrt((dx * dx + dy * dy).toDouble())
+            (0xFF shl 24) or if (r <= 40) 0x005620 else if (r < 41.5) 0x083B1A else if (x in 302..312 && y in 4..14) 0xE1E4E6 else 0x111314 }
+        val b = LiveShot.ink(round, 540, listOf(intArrayOf(300, 2, 500, 82)))!!; for (y in 4..14) for (x in 302..312) assertTrue("$x $y can be read", hid(b.pieces, x, y))
+        assertFalse("the round button is there to see", hid(b.pieces, 400, 42) || hid(b.pieces, 440, 20) || hid(b.pieces, 499, 42)); assertEquals("only the digit: ${b.pieces.map { it.toList() }}", 1, b.pieces.size)
         // Darker behind a menu: hard to read is not hidden
         val dim = page(540, 84, 0x0A0B0C, intArrayOf(95, 16, 300, 40, 0x141516)); assertTrue(hid(LiveShot.ink(dim, 540)!!.pieces, 200, 25))
         // A picture, colours that run into each other, or a button over nearly all of it: all of it is painted over
@@ -103,7 +110,7 @@ class LiveShotTest {
     @Test fun theWiring() {
         fun src(f: String) = listOf("src/main/java/zm/screenguide/$f", "app/src/main/java/zm/screenguide/$f").map { File(it) }.first { it.exists() }.readText()
         val g = src("GuideService.kt"); val p = g.substringAfter("private fun livePicture(").substringBefore("private fun liveBitmap()")
-        val order = listOf("val before = liveCover()", "liveBitmap()?.let", "val after = liveCover()", "if (!after.same(before)) return@let", "if (!before.full && hid) { hidden = true", "liveNow() ?: return@let", "liveWithout(s, app, ourAll, f)", "livePaint(c, s, r,", "if (before.full) out else liveCompose(out, base, before.front, ringAt, f)", "liveOwnParts(android.graphics.Canvas(show), s, own, f)", "show.compress(", "Server.liveScreen(lid, key, send, last, iid, pic)").map { p.indexOf(it) }
+        val order = listOf("val before = liveCover()", "liveBitmap()?.let", "val after = liveCover()", "if (!after.same(before)) return@let", "if (!before.full && hid) { hidden = true", "liveNow() ?: return@let", "if (ownNow != own) return@let", "liveWithout(s, app, ourAll, f)", "livePaint(c, s, r,", "if (before.full) out else liveCompose(out, base, before.front, ringAt, f)", "liveOwnParts(android.graphics.Canvas(show), s, own, f)", "show.compress(", "Server.liveScreen(lid, key, send, last, iid, pic)").map { p.indexOf(it) }
         assertTrue("$order", order.all { it > 0 } && order == order.sorted())
         assertTrue("the app's own window is taken between the two checks too", p.indexOf("liveWindow()") in p.indexOf("val before = liveCover()")..p.indexOf("val after = liveCover()"))
         val c = g.substringAfter("private fun liveCover()").substringBefore("private fun letters("); assertTrue("every window is checked", c.contains("for (w in ws)") && c.contains("if (livePrivate(pkg, nodes, w, sh)) return LiveSeen(LiveNo.PRIVATE)"))
