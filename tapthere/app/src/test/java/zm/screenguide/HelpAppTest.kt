@@ -38,6 +38,16 @@ class HelpAppTest {
         assertEquals("kept and read again", listOf(true, false), Helpers.parse(Helpers.text(l)).map { it.sms }); assertTrue(Helpers.helped(l, "0977000111", 5L)[0].sms); assertTrue(Helpers.with(l, "Mutale B", "0977000111")[0].sms)
         assertFalse("and back", Helpers.by(l, "0977000111", false)[0].sms); assertFalse("a list from before", Helpers.parse("[{\"n\":\"x\",\"p\":\"0977000111\"}]")[0].sms); assertFalse(src("HelpHome.kt").contains("asIfWhatsApp = true"))
     }
+    // 0.5 (the owner, 30 Dec): Ask went to WhatsApp by itself, and this helper has none. Asked the first time, then the way that worked.
+    @Test fun nobodyIsTakenToWhatsAppOnAGuess() {
+        fun of(l: List<Helpers.One>, wa: Boolean = true) = Helpers.way(l[0], wa)
+        val new = Helpers.with(emptyList(), "Mutale", "0977000111"); assertEquals(Helpers.ASK, of(new)); assertEquals("this phone has no WhatsApp: only one way", Helpers.SMS, of(new, false))
+        assertEquals("an SMS always works", Helpers.SMS, of(Helpers.by(new, "0977000111", true))); assertEquals("WhatsApp was tried, nobody came", Helpers.ASK, of(Helpers.by(new, "0977000111", false)))
+        val came = Helpers.helped(new, "0977000111", 5L, true); assertEquals("they came from there", Helpers.WHATSAPP, of(came)); assertEquals("came by a copied link", Helpers.ASK, of(Helpers.helped(new, "0977000111", 5L)))
+        assertEquals("kept and read again", Helpers.WHATSAPP, of(Helpers.parse(Helpers.text(came)))); assertEquals("once is enough", Helpers.WHATSAPP, of(Helpers.helped(came, "0977000111", 6L))); assertEquals("chosen again from the contacts", Helpers.WHATSAPP, of(Helpers.with(came, "Mutale B", "+260977000111")))
+        val sms = Helpers.by(came, "0977000111", true); assertEquals("they said SMS now", Helpers.SMS, of(sms)); assertEquals("and back", Helpers.WHATSAPP, of(Helpers.by(sms, "0977000111", false)))
+        assertEquals("a list from before", Helpers.ASK, of(Helpers.parse("[{\"n\":\"x\",\"p\":\"0977000111\",\"c\":2}]")))
+    }
     @Test fun oneSmsNotTwo() {
         val link = "https://screen-guide-server.onrender.com/live/" + "x".repeat(16)   // as the server makes it
         for (pics in listOf(true, false)) { Live.start("x", "k", link, pics); val t = Live.sms(); assertTrue("${t.length} letters", t.length <= 160 && t.endsWith("\n$link") && t.all { it.code in 10..126 }) }
@@ -49,7 +59,7 @@ class HelpAppTest {
     }
     @Test fun whatIsSaidOfThem() {
         fun o(c: Int) = Helpers.One("x", "0977000111", c, 0)
-        assertEquals("Has not helped you yet", Helpers.line(o(0), 0)); assertEquals("Helped you today", Helpers.line(o(3), 0)); assertEquals("Helped you yesterday", Helpers.line(o(1), 1)); assertEquals("Helped you once", Helpers.line(o(1), 9)); assertEquals("Helped you 4 times", Helpers.line(o(4), 9))
+        assertEquals("of somebody new, nothing", "", Helpers.line(o(0), 0)); assertEquals("Helped you today", Helpers.line(o(3), 0)); assertEquals("Helped you yesterday", Helpers.line(o(1), 1)); assertEquals("Helped you once", Helpers.line(o(1), 9)); assertEquals("Helped you 4 times", Helpers.line(o(4), 9))
         val z = TimeZone.getTimeZone("Africa/Lusaka"); val eve = 10 * day + 20 * 3_600_000L; assertEquals("late last night is yesterday", 1, Helpers.days(eve, eve + 4 * 3_600_000L, z)); assertEquals(0, Helpers.days(eve, eve + 3_600_000L, z))
         assertEquals("Mutale", Helpers.short("Mutale Banda")); assertEquals("Mr Banda", Helpers.short("Mr Banda John")); assertEquals("Aunt Mary", Helpers.short("Aunt Mary")); assertEquals("M", Helpers.letter("mutale")); assertEquals("?", Helpers.letter("  "))
     }

@@ -52,7 +52,7 @@ class TapThereTest {
         assumeTrue(App.help)
         Configurator.getInstance().uiAutomationFlags = UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES; Configurator.getInstance().waitForIdleTimeout = 0
         dev = UiDevice.getInstance(ins); ctx.getSharedPreferences("sg", 0).edit().clear().commit(); ctx.getSharedPreferences("helpers", 0).edit().clear().commit(); Profile.set(ctx, "theme", "light"); Guides.load(ctx); Guides.setLang(ctx, "en")
-        here = false; works = true; said.clear(); Live.stop()
+        here = false; works = true; said.clear(); Live.stop(); Helpers.now = ""; Helpers.choosing = false; Helpers.byWhatsApp = false
         Server.standIn = { path, body -> said.add("$path $body")
             if (path == "/live/start") { if (works) 200 to "{\"id\":\"tt\",\"key\":\"k\",\"url\":\"https://example.org/live/tt\"}" else 503 to "{\"detail\":\"Please try again in a minute.\"}" } else 200 to JSONObject().put("helper", here).put("point", JSONObject.NULL).toString() }
     }
@@ -84,11 +84,21 @@ class TapThereTest {
     }
     // 0.2 (the first test with a real helper, 30 Dec): the helper had no WhatsApp, and the page had no other way to reach them
     @Test fun aHelperWithoutWhatsApp() {
-        HelpHome.asIfWhatsApp = true; service(true); Helpers.keep(ctx, listOf(Helpers.One("Aunt Mary", "0955000333", 0, 0L)))
-        for (look in listOf("light", "dark")) { Profile.set(ctx, "theme", look); open(); tap(By.desc("Ask Aunt Mary")); until("asked", 15000) { Live.id == "tt" }; Thread.sleep(2500); open(); must("both ways", words("Send in WhatsApp")); must("the other way", words("Send as SMS")); shot("22-both-ways-$look")
+        HelpHome.asIfWhatsApp = true; service(true); Helpers.keep(ctx, listOf(Helpers.One("Aunt Mary", "0955000333", 0, 0L))); open(); must("the list", words("Aunt Mary")); assertFalse("nothing is said of somebody new", has(starts("Has not")) || has(starts("Helped you"))); shot("25-somebody-new")
+        for (look in listOf("light", "dark")) { Profile.set(ctx, "theme", look); open(); tap(By.desc("Ask Aunt Mary")); until("asked", 15000) { Live.id == "tt" }; Thread.sleep(2500); assertEquals("no other app opens by itself", ctx.packageName, dev.currentPackageName); must("the question", words("How should Aunt Mary get the link?")); must("both ways", words("Send in WhatsApp")); must("the other way", words("Send as SMS")); shot("22-both-ways-$look")
             box(words("Stop")).let { assertTrue("Stop is whole, without looking for it: $it", it != null && it.height() >= 56 * ctx.resources.displayMetrics.density && it.bottom <= dev.displayHeight - 4) }; if (look == "light") { tap(words("Stop")); until("it ends") { Live.id == null } } }
         assertFalse(Helpers.all(ctx)[0].sms); tap(words("Send as SMS")); until("the message is written") { dev.currentPackageName != ctx.packageName }; Thread.sleep(2500); shot("23-the-sms"); assertTrue("by SMS from now on", Helpers.all(ctx)[0].sms); assertFalse("the side buttons lie over it", has(By.desc("Stop live help")))
-        open(); tap(words("Send in WhatsApp")); until("and back") { !Helpers.all(ctx)[0].sms }
+        open(); must("sent, so now it waits", words("Waiting for Aunt Mary")); must("the other ways are still there", words("Send in WhatsApp")); shot("26-sent-now-waiting")
+        // They come, and are asked again: the same way at once, without the question
+        here = true; must("they are here", words("Aunt Mary is here")); tap(words("Stop")); until("it ends") { Live.id == null }; here = false; open(); must("now there is something to say", words("Helped you today"))
+        tap(By.desc("Ask Aunt Mary")); until("asked again", 15000) { Live.id == "tt" }; until("the message is written, with one tap") { dev.currentPackageName != ctx.packageName }; Thread.sleep(1500)
+        open(); must("waiting", words("Waiting for Aunt Mary")); tap(words("Send in WhatsApp")); until("and back") { !Helpers.all(ctx)[0].sms }
+    }
+    // 0.5: the link is copied on the page with the question: that is an answer too. And Stop there forgets the question.
+    @Test fun copiedInPlaceOfSent() {
+        HelpHome.asIfWhatsApp = true; service(true); sh("settings put system font_scale 1.3"); Thread.sleep(2500); Helpers.keep(ctx, listOf(Helpers.One("Chanda Mwape", "0966000222", 0, 0L))); open()
+        tap(By.desc("Ask Chanda Mwape")); until("asked", 15000) { Live.id == "tt" }; must("the question", words("How should Chanda get the link?")); shot("27-the-question-big"); find(words("Copy the link")); tap(words("Copy the link")); must("it waits now", words("Waiting for Chanda"))
+        tap(words("Stop")); until("it ends") { Live.id == null }; tap(By.desc("Ask Chanda Mwape")); until("asked", 15000) { Live.id == "tt" }; must("asked again: no way has worked yet", words("How should Chanda get the link?")); tap(words("Stop")); until("it ends") { Live.id == null }; assertFalse(Helpers.choosing)
     }
     // 0.2 (the owner's phone, 30 Dec): "Watchin". Every word under a side button is whole, with the largest letters too
     @Test fun wholeWordsAtTheSide() {
