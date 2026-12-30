@@ -1,4 +1,6 @@
-# TapThere: read this first
+# Ngeya (called TapThere until 30 December): read this first
+
+**The app is called Ngeya from version 0.4.** It is the owner's own word from a Zambian language; he says it means a light, like a lantern, that leads you somewhere. He said it in a voice call, so **the spelling and the language are still to be confirmed by him in writing**. Only what people see was changed. This file, the folders, the branches, the test names and the app id `zm.tapthere` still say tapthere, and "TapThere" below means this app.
 
 Notes for a new Claude chat that works only on **TapThere**. For TapThere, this file takes the place of the repository's `CLAUDE.md`, which is for ScreenGuide's AI fixer. State on 30 December 2026.
 
@@ -111,27 +113,26 @@ The ScreenGuide chat works on the zips on `main`; this chat works on `tapthere/`
 
 ScreenGuide has the same faults in `LiveLook.kt`, `GuideService.kt`, `Guides.kt` (`Live`), `GuideLook.kt`, `AnswerActivity.kt` and `LiveVoice.kt`: its chat should take them over from here (commits of 30 December, "TapThere 0.2" and "TapThere 0.3").
 
+**0.4** (30 December): the new name, Ngeya, and nothing else. `HelpAppTest.oneNameEverywhere` guards that the manifest and `App.name` say the same word and that the old name is in no words of the app. It passed all its unit and phone tests: https://github.com/michaelmukungalindumbo-code/Screen-Guide/actions/runs/52714244953/artifacts/18225267211 (sent to him on 30 December; it has all of 0.2 and 0.3).
+
 **Waiting for the owner**, released from the ScreenGuide chat:
-- Server 1.28.9, pull request 75 in `Screen-Guide-Server`: the helper's page says TapThere, and the privacy page exists. Until then the page says ScreenGuide and the privacy link does not open.
+- Server 1.28.9, pull request 75 in `Screen-Guide-Server`: the helper's page says Ngeya (changed there on 30 December, all its tests pass), and the privacy page exists. Until then the page says ScreenGuide and the privacy link does not open.
 - ScreenGuide 0.183, pull request 183 in `Screen-Guide`: typing in ScreenGuide's live help.
 
 Check whether they are merged before you say anything about them.
 
 **Not tested yet with real people:**
-- ⬜ 0.3 on his phone: Type opens the keyboard at once; a tap on the voice card plays it again
+- ⬜ 0.4 on his phone: Type opens the keyboard at once; a tap on the voice card plays it again
 - ⬜ Send as SMS, no false card in the chat, "Tap ..." goes after the tap, the side buttons come back at once
 - ⬜ After Stop, the helper is in the list with "Helped you today"
 - ⬜ WhatsApp opens with the link for a contact who has it
 - ⬜ What the helper sees on their own phone (no recording of it yet)
 - ⬜ A helper in another town, on a slow network
 
-**Before Google Play:** the declarations for accessibility and screen sharing, a contact address on TapThere's own privacy page, a release key, and the name.
+**Before Google Play:** the final app id (`zm.tapthere` was kept in 0.4 so that the test version updates in place and his helpers stay; change it once he has confirmed the spelling, because it can never change after publishing), the declarations for accessibility and screen sharing, a contact address on TapThere's own privacy page, a release key, and the name.
 
-**The name is not free of trouble** (checked 30 December; an earlier note here said that no app was called TapThere, and that was wrong):
-- TapThere, Inc. (USA) had a live-video app of exactly this name from about 2014. It became Wormhole Labs and has closed. Its US trademark TAPTHERE (registration 5163777, phone software for calls and messages) is shown by the US trademark office as cancelled (section 8). Its App Store page lists no apps.
-- "Tap Here: Phone Help with AI" is on Google Play and the App Store now, and shows people where to tap: nearly the same name for nearly the same job. "TapTogether" (help a parent with their Android phone) is close too. TAPHERE! was also a registered US trademark for phone communication software.
-- Not checked: PACRA (Zambia), the Play Store's own search page (it does not allow our tools), other countries.
-- He asked for new names (30 December). Web search found no app, company or US trademark for **SeeAndPoint**, **PointKin**, **LendAFinger**, **HelperRing**; he has not chosen. Used already: ScreenKin, NearHand, HelpRing, FarHelp, KinPoint, RingGuide, HelpKin, ShowMeWhere, PointForMe, GuideKin, KindRing, PointPal, PointMeRight, HelpApp, NearKin, ShowKin, ShowMe (a Danish remote-pointing app), CallPoint, CallAid.
-- His own ideas that looked free: **CallKin** (sounds like phone calls; KinCall exists; callkin.com is taken), **ViewAid** (close to Viewaide and VisionAid, which are about eyes). PhoneKin is free too, but his Google search for it shows only the failed Microsoft Kin phone. Shop title idea: "Name: Phone Help".
-- Pull request 75 puts the name TapThere on the helper's page: change the name there first, if he chooses another.
-- The owner has not decided yet whether to change the name. Change it before Google Play: the app id `zm.tapthere` cannot be changed after that.
+**The name** (all checked on 30 December by web search only; not checked: PACRA, the Play Store's own search page, which does not allow our tools, and other countries):
+- **Ngeya**: his choice. No app, company or trademark of this name was found; a singer has it as a surname. Close-sounding: Neya, Genaya. No dictionary page for the word was found either, so the meaning rests on his word. People outside Zambia will not know it: shop title idea "Ngeya: Phone Help" (30 letters at most).
+- Why not TapThere: TapThere, Inc. (USA) had a live-video app of this name (closed; US trademark 5163777 cancelled), and "Tap Here: Phone Help with AI" does nearly the same job now.
+- Looked free, if he ever wants another: SeeAndPoint, KinAid, CallKin, PointKin, LendAFinger, HelperRing, ViewAid, PhoneKin. KinGuide is used only in other fields (a surgery robot; KinForward's advisers).
+- Used already: ScreenKin, NearHand, HelpRing, FarHelp, KinPoint, RingGuide, HelpKin, ShowMeWhere, PointForMe, GuideKin, KindRing, PointPal, PointMeRight, HelpApp, NearKin, ShowKin, ShowMe, CallPoint, CallAid, TapAid, TapKin, Tapit, TapKit, Seekin, SeeIt, Aidna, Ariadne.
