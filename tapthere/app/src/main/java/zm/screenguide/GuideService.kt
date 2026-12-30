@@ -1201,7 +1201,7 @@ class GuideService : AccessibilityService(), TextToSpeech.OnInitListener {
                     val t = grey(px); thumb = t
                     if (!LiveShot.changed(was, t, mine)) { same = true; return@let }
                     if (Live.sameThere && LiveShot.still(clean, wasClean, words, prev, t)) { sameShot = true; return@let }
-                    val o = java.io.ByteArrayOutputStream(); (if (wide < LiveShot.WIDTH) Bitmap.createScaledBitmap(show, wide, show.height * wide / LiveShot.WIDTH, true) else show).compress(if (Build.VERSION.SDK_INT >= 30) Bitmap.CompressFormat.WEBP_LOSSY else @Suppress("DEPRECATION") Bitmap.CompressFormat.WEBP, good, o)
+                    val o = java.io.ByteArrayOutputStream(); val small = if (wide < LiveShot.WIDTH) Bitmap.createScaledBitmap(show, wide, show.height * wide / LiveShot.WIDTH, true) else show; small.compress(if (Build.VERSION.SDK_INT >= 30) Bitmap.CompressFormat.WEBP_LOSSY else @Suppress("DEPRECATION") Bitmap.CompressFormat.WEBP, good, o)
                     pic = android.util.Base64.encodeToString(o.toByteArray(), android.util.Base64.NO_WRAP)
                 }
             } catch (_: Exception) { } catch (_: OutOfMemoryError) { }
