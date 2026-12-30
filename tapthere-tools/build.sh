@@ -3,7 +3,7 @@
 # How: a copy of the source goes as the newest zip to the throwaway branch "tapthere", where "Build APK" runs the unit tests, the bug finder and the build. Takes 3 to 5 minutes.
 # Prints the result and the download link for the owner. The build's words are in /tmp/tapthere-build.log
 title=${1:?give a title}; R=michaelmukungalindumbo-code/Screen-Guide; here=$(cd "$(dirname "$0")" && pwd); root=$(cd "$here/.." && pwd)
-LIVE=${LIVE:-liveHelp aNumberNeverLeavesThePhone theHelperSeesTheScreen bothCanSpeak typingToTheHelper theFirstRealHelper aWholeTask aPictureToWorkWith}   # ScreenGuide's phone tests of live help, run in TapThere too
+LIVE=${LIVE:-liveHelp aNumberNeverLeavesThePhone theHelperSeesTheScreen bothCanSpeak typingToTheHelper theFirstRealHelper aWholeTask aPictureToWorkWith aWeakNetwork}   # ScreenGuide's phone tests of live help, run in TapThere too
 work=$(mktemp -d); cp -r "$root/tapthere" "$work/app-src" || exit 1
 grep -q '^whichApp=tapthere$' "$work/app-src/gradle.properties" || { echo "gradle.properties must say whichApp=tapthere"; exit 1; }
 python3 "$here/only.py" "$work/app-src" $LIVE || exit 1

@@ -803,7 +803,7 @@ class LiveGuideTest {
         try {
             Live.start("t5", "k", "https://example.org/live/t5", true); chatApp("contact"); Thread.sleep(3500); assertTrue("a picture before anybody opened the link", pics.isEmpty() && sent.isEmpty())
             helperThere = true; waitFor("a picture of the screen", 15000) { pics.isNotEmpty() }; Thread.sleep(2500)
-            val b = last(); keep("live-44-what-the-helper-sees"); shot("live-45-their-phone"); assertTrue("the first ones may be a little smaller, until the network is known (0.9): ${b.width}", b.width == 540 || b.width == LiveShot.SIZES[LiveShot.FIRST].first); assertTrue("the whole screen: ${b.width} x ${b.height}", Math.abs(b.height / b.width.toDouble() - dev.displayHeight / dev.displayWidth.toDouble()) < 0.12)
+            val b = last(); keep("live-44-what-the-helper-sees"); shot("live-45-their-phone"); assertEquals(540, b.width); assertTrue("the whole screen: ${b.width} x ${b.height}", Math.abs(b.height / 540.0 - dev.displayHeight / dev.displayWidth.toDouble()) < 0.12)
             assertTrue("a small picture: ${pics.last().length}", pics.last().length < 160_000)
             val number = box(By.text("+123 45 6789012"))!!; val name = box(By.text("A friend"))!!
             // Its box is as wide as the screen; the paint is on the digits ("+" alone is left), and the name beside it is not touched

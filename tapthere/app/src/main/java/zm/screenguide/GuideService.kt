@@ -829,7 +829,7 @@ class GuideService : AccessibilityService(), TextToSpeech.OnInitListener {
     // v0.177: the screen as a picture (LiveShot), when they chose that
     @Volatile private var liveDirty = true; private var livePicBusy = false; private var liveShotAt = 0L; private var liveInARow = 0; private var liveFails = 0; private var liveHid = false; private var liveToldNo = false
     // 0.9: how the network is (how long the last picture took, how small they are now, since when one is on its way), and what of this page the helper has already
-    @Volatile private var liveTook = 0L; private var liveSmall = LiveShot.FIRST; @Volatile private var liveUpAt = 0L; private val liveSeq = java.util.concurrent.atomic.AtomicInteger(); private var livePicClean = false; private var liveDrawn: Set<String>? = null
+    @Volatile private var liveTook = 0L; private var liveSmall = LiveShot.FIRST; @Volatile private var liveUpAt = 0L; private val liveSeq = java.util.concurrent.atomic.AtomicInteger(); private var livePicSize = 0; private var livePicClean = false; private var liveDrawn: Set<String>? = null
     private var liveThumb: IntArray? = null; private var liveOurs = ""; private var livePicText: String? = null; private var livePlace: Set<String>? = null
 
     private fun liveEvent(e: AccessibilityEvent) {
@@ -1163,8 +1163,9 @@ class GuideService : AccessibilityService(), TextToSpeech.OnInitListener {
         val own = liveOurs(); val ours = "${Guides.onRing}|${Guides.onCard}|$own"; val words = text != livePicText
         val gap = if ((ours != liveOurs || words) && liveInARow < LiveShot.BUSY && Build.VERSION.SDK_INT != 30) LiveShot.HURRY_MS else LiveShot.gap(liveInARow)   // Android 11 itself gives one picture a second
         if (livePicBusy || now - liveShotAt < gap) return
-        if (!liveDirty && !words && ours == liveOurs && now - liveShotAt < LiveShot.LOOK_MS) return
-        livePicBusy = true; liveDirty = false; liveShotAt = now; val seq = liveSeq.incrementAndGet(); val prev = liveThumb; val wasClean = livePicClean; val (wide, good) = LiveShot.SIZES[liveSmall]; var sameShot = false; var took = 0L
+        val better = liveThumb != null && liveSmall < livePicSize   // the network is quick after all: the same page once more, sharper
+        if (!better && !liveDirty && !words && ours == liveOurs && now - liveShotAt < LiveShot.LOOK_MS) return
+        livePicBusy = true; liveDirty = false; liveShotAt = now; val seq = liveSeq.incrementAndGet(); val prev = liveThumb; val wasClean = livePicClean; val small0 = liveSmall; val (wide, good) = LiveShot.SIZES[small0]; var sameShot = false; var took = 0L
         val (sw, sh) = liveSize(); val was = if (ours == liveOurs && !words) liveThumb else null
         val mine = onScreen(listOf(labelBox, controls, dbg, ring, swipe)).map { intArrayOf(it.left * LiveShot.TW / sw - 1, it.top * LiveShot.TH / sh - 1, it.right * LiveShot.TW / sw + 1, it.bottom * LiveShot.TH / sh + 1) }
         val ourAll = if (Live.ringThere) onScreen(listOf(labelBox, controls, dbg, ring, swipe, infoCard)) else null; val ringAt = Guides.onRing?.let { Rect(it) }
@@ -1199,8 +1200,8 @@ class GuideService : AccessibilityService(), TextToSpeech.OnInitListener {
                     if (!clean) liveOwnParts(android.graphics.Canvas(show), s, own, f)
                     val px = IntArray(LiveShot.TW * LiveShot.TH); Bitmap.createScaledBitmap(show, LiveShot.TW, LiveShot.TH, true).getPixels(px, 0, LiveShot.TW, 0, 0, LiveShot.TW, LiveShot.TH)
                     val t = grey(px); thumb = t
-                    if (!LiveShot.changed(was, t, mine)) { same = true; return@let }
-                    if (Live.sameThere && LiveShot.still(clean, wasClean, words, prev, t)) { sameShot = true; return@let }
+                    if (!better && !LiveShot.changed(was, t, mine)) { same = true; return@let }
+                    if (!better && Live.sameThere && LiveShot.still(clean, wasClean, words, prev, t)) { sameShot = true; return@let }
                     val o = java.io.ByteArrayOutputStream(); val small = if (wide < LiveShot.WIDTH) Bitmap.createScaledBitmap(show, wide, show.height * wide / LiveShot.WIDTH, true) else show; small.compress(if (Build.VERSION.SDK_INT >= 30) Bitmap.CompressFormat.WEBP_LOSSY else @Suppress("DEPRECATION") Bitmap.CompressFormat.WEBP, good, o)
                     pic = android.util.Base64.encodeToString(o.toByteArray(), android.util.Base64.NO_WRAP)
                 }
@@ -1225,7 +1226,7 @@ class GuideService : AccessibilityService(), TextToSpeech.OnInitListener {
                     if (r == null && ++liveFails == LiveShot.TRIES && !liveToldNo) { liveToldNo = true; liveNote(LiveShot.NO_PICTURES) }
                     liveSoon(LiveShot.HURRY_MS); return@post
                 }
-                liveHid = hidden; liveFails = 0; liveInARow++; livePicText = if (hidden) null else fresh.toString(); liveThumb = thumb; liveOurs = ours; liveLastSent = null
+                liveHid = hidden; liveFails = 0; liveInARow++; livePicText = if (hidden) null else fresh.toString(); liveThumb = thumb; liveOurs = ours; liveLastSent = null; if (took > 0) livePicSize = small0
                 if (hidden || liveSeq.get() == seq) { livePicClean = clean && !hidden; liveDrawn = if (hidden) null else liveNames(fresh) } else livePicText = null   // the words of the next page went meanwhile: its picture now
                 r.point?.let { p -> if (p.optInt("id") > Live.lastPoint) { Live.lastPoint = p.optInt("id"); showLivePoint(p) } }
             }
@@ -1463,7 +1464,7 @@ class GuideService : AccessibilityService(), TextToSpeech.OnInitListener {
         handler.removeCallbacks(liveRun); handler.removeCallbacks(liveLook); handler.removeCallbacks(liveNoteGone)
         if (liveOwnSaid || liveJoinCard) hideInfo()
         liveJoinCard = false
-        liveTook = 0L; liveSmall = LiveShot.FIRST; liveUpAt = 0L; livePicClean = false; liveDrawn = null
+        liveTook = 0L; liveSmall = LiveShot.FIRST; liveUpAt = 0L; livePicSize = 0; livePicClean = false; liveDrawn = null
         livePicBusy = false; liveThumb = null; liveBase = null; liveStuck = emptyList(); livePicText = null; livePlace = null; liveOurs = ""; liveDirty = true; liveInARow = 0; liveFails = 0; liveShotAt = 0L; liveHid = false; liveToldNo = false
         liveRunning = false; liveBusy = false; liveHeld = false; liveLastSent = null; livePoint = null; liveSaid = ""; liveOwnSaid = false
         if (liveHeard != null) hush(); liveVoiceFile().delete()
