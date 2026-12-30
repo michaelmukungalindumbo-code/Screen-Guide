@@ -786,6 +786,8 @@ object Live {
     @Volatile var shown = 0         // v0.180: the helper's newest point that is on this screen now, or whose voice has begun: their page says so at once
     fun start(i: String, k: String, u: String, pics: Boolean = false) { pictures = pics; shown = 0; sending = 0L; panelGone = 0L; key = k; url = u; lastPoint = 0; helper = false; came = false; started = System.currentTimeMillis(); id = i }
     fun message() = "Please help me with my phone. Open this link on your phone: you will see " + (if (pictures) "my screen" else "the words on my screen") + ", and you can show me where to tap. You cannot tap for me.\n$url"
+    // TapThere 0.2: the same in one SMS (160 letters with the link): the long one was paid twice
+    fun sms() = "Please help me with my phone. Open this link to see " + (if (pictures) "my screen" else "its words") + " and show me where to tap:\n$url"
     fun stop() { id = null; pictures = false; ScreenShare.stop(); key = ""; url = ""; helper = false; came = false; lastPoint = 0; shown = 0 }
 }
 

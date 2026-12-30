@@ -93,7 +93,18 @@ The ScreenGuide chat works on the zips on `main`; this chat works on `tapthere/`
 
 ## Where we are
 
-**Done:** TapThere 0.1 is built. Its unit tests and phone tests pass, with a pretend helper and a pretend server. These tools were tried from a clean clone on 30 December, and everything passed. That build: https://github.com/michaelmukungalindumbo-code/Screen-Guide/actions/runs/52689313205/artifacts/18216080936 (the same app as the link the owner already has).
+**First test with a real helper, 30 December, his recording of 0.1.** It worked: the helper opened the link, the ring, a typed message and voice notes both ways. What was wrong, and is fixed in **0.2** (all but the first two in shared files):
+
+| Seen | Cause | Fix |
+|---|---|---|
+| The helper had no WhatsApp: a dead end | only one way to send | `HelpHome`: Send in WhatsApp / Send as SMS / Copy; `Helpers.One.sms` remembers the way; `Live.sms()` fits in one SMS |
+| The side buttons lay over the chat while he sent the link | 20 seconds were counted from the start only | `Live.sending` |
+| "This link is for your helper, not for this phone", in his own chat; and "your helper is here" was not said | a chat shows the page's name under the link, and `LiveLook.ownPage` took that for the page. `Live.came` stayed false: the helper was not counted in the list, and help would have stopped after 15 minutes ("Nobody opened the link") | the name counts only as the title of a web page (WebView), or with the page's own words; a point, a word or a voice note also proves that somebody is there |
+| "Tap ..." stayed after he had tapped, and the ring stayed on the search box | his phone's list of apps does not report taps | `LiveLook.left` and `LiveLook.inTheBox` |
+| The side buttons came back 4 seconds after the answer panel | most likely Android's late `onStop` (not seen on GitHub's phone) | `AnswerActivity.onPause` when it is closing |
+| "Watchin" | larger letters | `GuideLook.sideButton` makes the word fit |
+
+ScreenGuide has the same faults in `LiveLook.kt`, `GuideService.kt`, `Guides.kt` (`Live`), `GuideLook.kt`, `AnswerActivity.kt` and `LiveVoice.kt`: its chat should take them over from here (commits of 30 December, "TapThere 0.2").
 
 **Waiting for the owner**, released from the ScreenGuide chat:
 - Server 1.28.9, pull request 75 in `Screen-Guide-Server`: the helper's page says TapThere, and the privacy page exists. Until then the page says ScreenGuide and the privacy link does not open.
@@ -102,10 +113,10 @@ The ScreenGuide chat works on the zips on `main`; this chat works on `tapthere/`
 Check whether they are merged before you say anything about them.
 
 **Not tested yet with real people:**
-- ⬜ WhatsApp opens with the link for the chosen contact
-- ⬜ A real helper opens the link, and their ring shows on the phone
-- ⬜ A typed message and a voice note arrive, both ways
-- ⬜ After Stop, the helper is in the list with "Ask"
+- ⬜ 0.2 on his phone: Send as SMS, no false card in the chat, "Tap ..." goes after the tap, the side buttons come back at once
+- ⬜ After Stop, the helper is in the list with "Helped you today"
+- ⬜ WhatsApp opens with the link for a contact who has it
+- ⬜ What the helper sees on their own phone (no recording of it yet)
 - ⬜ A helper in another town, on a slow network
 
 **Before Google Play:** the declarations for accessibility and screen sharing, a contact address on TapThere's own privacy page, a release key, and the name. A quick web search found no app called exactly "TapThere", but that is not a legal check: he should check the name with PACRA too. The name can still change.

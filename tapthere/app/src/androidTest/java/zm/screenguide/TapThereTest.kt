@@ -86,7 +86,7 @@ class TapThereTest {
     @Test fun aHelperWithoutWhatsApp() {
         HelpHome.asIfWhatsApp = true; service(true); Helpers.keep(ctx, listOf(Helpers.One("Aunt Mary", "0955000333", 0, 0L)))
         for (look in listOf("light", "dark")) { Profile.set(ctx, "theme", look); open(); tap(By.desc("Ask Aunt Mary")); until("asked", 15000) { Live.id == "tt" }; Thread.sleep(2500); open(); must("both ways", words("Send in WhatsApp")); must("the other way", words("Send as SMS")); shot("22-both-ways-$look")
-            assertTrue("Stop is on the page without looking for it", box(words("Stop"))?.let { it.height() >= 40 && it.bottom <= dev.displayHeight } == true); if (look == "light") { tap(words("Stop")); until("it ends") { Live.id == null } } }
+            box(words("Stop")).let { assertTrue("Stop is whole, without looking for it: $it", it != null && it.height() >= 56 * ctx.resources.displayMetrics.density && it.bottom <= dev.displayHeight - 4) }; if (look == "light") { tap(words("Stop")); until("it ends") { Live.id == null } } }
         assertFalse(Helpers.all(ctx)[0].sms); tap(words("Send as SMS")); until("the message is written") { dev.currentPackageName != ctx.packageName }; Thread.sleep(2500); shot("23-the-sms"); assertTrue("by SMS from now on", Helpers.all(ctx)[0].sms); assertFalse("the side buttons lie over it", has(By.desc("Stop live help")))
         open(); tap(words("Send in WhatsApp")); until("and back") { !Helpers.all(ctx)[0].sms }
     }

@@ -233,14 +233,14 @@ class HelpHome : Activity() {
         col.addView(head("Waiting for ${name ?: "your helper"}", "Did you send the link? Nothing is shown until ${name ?: "your helper"} opens it."))
         col.addView(space())
         col.addView(FrameLayout(this).apply {
-            val s = minOf(dp(210), resources.displayMetrics.heightPixels * (if (both) 24 else 30) / 100); layoutParams = LinearLayout.LayoutParams(s, s).apply { gravity = Gravity.CENTER_HORIZONTAL }
+            val s = minOf(dp(210), resources.displayMetrics.heightPixels * (if (both) 23 else 30) / 100); layoutParams = LinearLayout.LayoutParams(s, s).apply { gravity = Gravity.CENTER_HORIZONTAL }
             addView(Pulse(context, amber, 3), FrameLayout.LayoutParams(MATCH, MATCH))
             addView(if (o != null) face(o, 80) else IconView(context, "people", onAmber).apply { setPadding(dp(20), dp(20), dp(20), dp(20)); background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(amber) } }, FrameLayout.LayoutParams(dp(80), dp(80), Gravity.CENTER))
         })
         col.addView(space())
         // TapThere 0.2 (the first test with a real helper, 30 Dec): the helper was not on WhatsApp, WhatsApp said so, and there was no other way from here
         val copy = row("copy", "Copy the link") { copy() }
-        if (both) col.addView(plate(row("chat", "Send in WhatsApp") { sendBy(o!!, false) }, row("phone", "Send as SMS", "If $name does not have WhatsApp") { sendBy(o!!, true) }, copy))
+        if (both) col.addView(plate(row("chat", "Send in WhatsApp") { sendBy(o!!, false) }, row("phone", "Send as SMS", "If they have no WhatsApp") { sendBy(o!!, true) }, copy))
         else col.addView(plate(row("link", "Send the link again") { send(o) }, copy))
         col.addView(stop())
     }
@@ -307,7 +307,7 @@ class HelpHome : Activity() {
         if (o != null) {
             val whole = chat(o)
             if (whole != null && !o.sms) for (p in chats()) if (go(Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/$whole?text=" + Uri.encode(text))).setPackage(p))) return
-            if (go(Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:" + Uri.encode(o.number))).putExtra("sms_body", text))) return
+            if (go(Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:" + Uri.encode(o.number))).putExtra("sms_body", Live.sms()))) return
         }
         if (!go(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), "Send the link with"))) copy()
     }

@@ -38,6 +38,11 @@ class HelpAppTest {
         assertEquals("kept and read again", listOf(true, false), Helpers.parse(Helpers.text(l)).map { it.sms }); assertTrue(Helpers.helped(l, "0977000111", 5L)[0].sms); assertTrue(Helpers.with(l, "Mutale B", "0977000111")[0].sms)
         assertFalse("and back", Helpers.by(l, "0977000111", false)[0].sms); assertFalse("a list from before", Helpers.parse("[{\"n\":\"x\",\"p\":\"0977000111\"}]")[0].sms); assertFalse(src("HelpHome.kt").contains("asIfWhatsApp = true"))
     }
+    @Test fun oneSmsNotTwo() {
+        val link = "https://screen-guide-server.onrender.com/live/" + "x".repeat(16)   // as the server makes it
+        for (pics in listOf(true, false)) { Live.start("x", "k", link, pics); val t = Live.sms(); assertTrue("${t.length} letters", t.length <= 160 && t.endsWith("\n$link") && t.all { it.code in 10..126 }) }
+        Live.id = null; Live.url = ""; Live.pictures = false; assertTrue(src("HelpHome.kt").contains("putExtra(\"sms_body\", Live.sms())"))
+    }
     @Test fun thePanelIsOverWhenItCloses() {
         val a = src("AnswerActivity.kt"); assertTrue("not when Android gets to onStop", a.contains("override fun onPause() { super.onPause(); if (isFinishing) { drop(); gone() } }"))
         Live.panelGone = 0L; assertFalse(Live.closing); Live.panelGone = System.currentTimeMillis(); assertTrue(Live.closing); Live.panelGone -= LiveVoice.CLOSED_MS + 1; assertFalse(Live.closing); Live.panelGone = 0L; assertTrue(LiveVoice.CLOSED_MS > LiveVoice.GONE_MS)
