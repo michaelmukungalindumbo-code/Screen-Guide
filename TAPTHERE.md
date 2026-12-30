@@ -115,8 +115,9 @@ ScreenGuide has the same faults in `LiveLook.kt`, `GuideService.kt`, `Guides.kt`
 
 **0.4** (30 December): the new name, Ngeya, and nothing else. `HelpAppTest.oneNameEverywhere` guards that the manifest and `App.name` say the same word and that the old name is in no words of the app. It passed all its unit and phone tests: https://github.com/michaelmukungalindumbo-code/Screen-Guide/actions/runs/52714244953/artifacts/18225267211 (sent to him on 30 December; it has all of 0.2 and 0.3).
 
+**Released:** server 1.28.9, pull request 75 in `Screen-Guide-Server`, on 30 December, when the owner wrote "Release pull request 75". The helper's page says Ngeya for Ngeya 0.4 (an older TapThere still gets ScreenGuide's name), and `/live/privacy` was seen live.
+
 **Waiting for the owner**, released from the ScreenGuide chat:
-- Server 1.28.9, pull request 75 in `Screen-Guide-Server`: the helper's page says Ngeya (changed there on 30 December, all its tests pass), and the privacy page exists. Until then the page says ScreenGuide and the privacy link does not open.
 - ScreenGuide 0.183, pull request 183 in `Screen-Guide`: typing in ScreenGuide's live help.
 
 Check whether they are merged before you say anything about them.
