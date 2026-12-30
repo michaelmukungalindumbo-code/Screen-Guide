@@ -924,7 +924,8 @@ class LiveGuideTest {
     @Test fun aPictureToWorkWith() {
         sent.clear(); pics.clear(); helperThere = false; point = null; pointNo = 0; Guides.active = null; Guides.setLang(ctx, "en"); val d = ctx.resources.displayMetrics.density
         Server.standIn = { _, body -> body?.optJSONObject("screen")?.let { sent.add(it.toString()) }; body?.optString("pic")?.takeIf { it.isNotEmpty() }?.let { pics.add(it) }; 200 to JSONObject().put("helper", helperThere).put("point", point ?: JSONObject.NULL).toString() }
-        fun px(b: android.graphics.Bitmap, x: Int, y: Int) = b.getPixel(x * b.width / dev.displayWidth, y * b.width / dev.displayWidth); fun near(c: Int, w: Int) = Math.abs((c shr 16 and 255) - (w shr 16 and 255)) < 30 && Math.abs((c shr 8 and 255) - (w shr 8 and 255)) < 30 && Math.abs((c and 255) - (w and 255)) < 30
+        fun px(b: android.graphics.Bitmap, x: Int, y: Int) = b.getPixel(x * b.width / dev.displayWidth, y * b.width / dev.displayWidth)
+        fun near(c: Int, w: Int) = Math.abs((c shr 16 and 255) - (w shr 16 and 255)) < 30 && Math.abs((c shr 8 and 255) - (w shr 8 and 255)) < 30 && Math.abs((c and 255) - (w and 255)) < 30
         try {
             chatApp("filesmany"); Thread.sleep(1500); val rows = dev.findObjects(By.descStartsWith("Recording")).map { it.visibleBounds }; forget(); assertEquals(2, rows.size); val plus = box(By.desc("Toggle menu"))!!; assertTrue("the plus lies on the second row: $plus $rows", Rect.intersects(plus, rows[1]))
             val app = ins.getUiAutomation(UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES).takeScreenshot(); forget()
