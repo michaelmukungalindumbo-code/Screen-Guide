@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- TapThere (App.kt): only live help. No ads, no sign-in, no installing of apps, and it may not read the contacts: the phone's own list gives it the one person who is tapped. -->
+<!-- Ngeya (App.kt): only live help. No ads, no sign-in, no installing of apps, and it may not read the contacts: the phone's own list gives it the one person who is tapped. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE"/>
@@ -17,7 +17,7 @@
         <package android:name="com.whatsapp.w4b"/>
     </queries>
     <!-- allowBackup false: the helpers' names and numbers stay on this phone -->
-    <application android:label="TapThere" android:icon="@drawable/ic_launcher" android:roundIcon="@drawable/ic_launcher" android:theme="@style/SG" android:allowBackup="false" android:fullBackupContent="false">
+    <application android:label="Ngeya" android:icon="@drawable/ic_launcher" android:roundIcon="@drawable/ic_launcher" android:theme="@style/SG" android:allowBackup="false" android:fullBackupContent="false">
         <activity android:name=".HelpHome" android:exported="true" android:launchMode="singleTask">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
@@ -29,7 +29,7 @@
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|uiMode"
             android:excludeFromRecents="true" android:taskAffinity=""/>
         <service android:name=".ShareService" android:exported="false" android:foregroundServiceType="mediaProjection"/>
-        <service android:name=".GuideService" android:exported="false" android:label="TapThere"
+        <service android:name=".GuideService" android:exported="false" android:label="Ngeya"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
             <intent-filter><action android:name="android.accessibilityservice.AccessibilityService"/></intent-filter>
             <meta-data android:name="android.accessibilityservice" android:resource="@xml/accessibility_config"/>

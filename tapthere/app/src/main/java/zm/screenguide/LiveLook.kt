@@ -69,7 +69,7 @@ object LiveLook {
     // 30 Dec, the first test with a real helper: a chat shows the name of the page under the link they just sent, "Help on their phone (ScreenGuide)". That was taken
     // for the page: it said "This link is … not for this phone", the helper saw nothing of that chat, and when they came it was not noticed (Live.came).
     fun ownPage(words: List<String>, titles: List<String> = words): Boolean = words.any { it.trim().startsWith("Help on their phone") } &&
-        (words.any { it.contains("drawn as boxes with words") || it.contains("money apps are never shown") || it.trim() == "List of buttons" } || titles.any { it.trim().startsWith("Help on their phone") && (it.contains("(ScreenGuide)") || it.contains("(TapThere)")) })
+        (words.any { it.contains("drawn as boxes with words") || it.contains("money apps are never shown") || it.trim() == "List of buttons" } || titles.any { it.trim().startsWith("Help on their phone") && (it.contains("(ScreenGuide)") || it.contains("(Ngeya)")) })
     const val OWN = "This link is for your helper, not for this phone. Send it to someone you trust. They open it on their own phone."
     // v0.176 (the owner's test, 29 Dec: the tablet stayed on ScreenGuide's own page, which the helper never sees, and nothing said to leave it)
     const val JOINED = "Your helper is here. Open the app you need help with. They see its words. To answer them, tap Speak or Type."

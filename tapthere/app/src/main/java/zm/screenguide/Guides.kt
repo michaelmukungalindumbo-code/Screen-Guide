@@ -886,7 +886,7 @@ object Crash {
         val p = c.getSharedPreferences("crash", Context.MODE_PRIVATE)
         val trace = p.getString("trace", null) ?: return
         val where = p.getString("where", "") ?: ""
-        val version = (if (App.help) "TapThere " else "") + try { c.packageManager.getPackageInfo(c.packageName, 0).versionName ?: "" } catch (e: Exception) { "" }
+        val version = (if (App.help) App.name + " " else "") + try { c.packageManager.getPackageInfo(c.packageName, 0).versionName ?: "" } catch (e: Exception) { "" }
         val id = Server.installId(c)
         Thread { if (Server.crash(trace, version, where, id)) p.edit().remove("trace").remove("where").apply() }.start()
     }

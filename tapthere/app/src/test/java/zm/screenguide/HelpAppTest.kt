@@ -60,8 +60,15 @@ class HelpAppTest {
 
     // ---- two apps, one source ----
     @Test fun whichAppThisIs() {
-        assertEquals(BuildConfig.HELP_APP, App.help); assertEquals(if (App.help) "TapThere" else "ScreenGuide", App.name); assertTrue(LiveLook.JOINED_HERE.contains(App.name)); assertTrue(LiveVoice.NOT_ALLOWED.startsWith(App.name))
-        assertTrue("its page is known to both", LiveLook.ownPage(listOf("Help on their phone (TapThere)")) && LiveLook.ownPage(listOf("Help on their phone (ScreenGuide)")))
+        assertEquals(BuildConfig.HELP_APP, App.help); assertEquals(if (App.help) "Ngeya" else "ScreenGuide", App.name); assertTrue(LiveLook.JOINED_HERE.contains(App.name)); assertTrue(LiveVoice.NOT_ALLOWED.startsWith(App.name))
+        assertTrue("its page is known to both", LiveLook.ownPage(listOf("Help on their phone (Ngeya)")) && LiveLook.ownPage(listOf("Help on their phone (ScreenGuide)")))
+    }
+    // 0.4 (the owner, 30 Dec): TapThere became Ngeya. The phone shows the name from the manifest, our pages from App.kt: they must be the same word, and the old one is nowhere
+    @Test fun oneNameEverywhere() {
+        val m = file("src/help/AndroidManifest.xml"); assertEquals("on the home screen and in Accessibility", listOf("Ngeya", "Ngeya"), Regex("android:label=\"([^\"]*)\"").findAll(m).map { it.groupValues[1] }.toList())
+        assertTrue(file("src/help/res/values/strings.xml").contains(">Ngeya lets someone you trust"))
+        for (f in listOf("App.kt", "HelpHome.kt", "Helpers.kt", "LiveLook.kt", "LiveShot.kt", "LiveVoice.kt", "ScreenShare.kt", "AnswerActivity.kt", "GuideService.kt", "Guides.kt", "Server.kt"))
+            assertFalse("the old name in words of $f", src(f).lines().any { it.substringBefore("//").contains("TapThere") })
     }
     @Test fun whatTapThereMayDo() {
         val m = file("src/help/AndroidManifest.xml")

@@ -74,7 +74,7 @@ class TapThereTest {
         service(true); open(); tap(By.desc("Get help")); must("who", words("Who should help you?")); shot("7-who"); works = false
         tap(words("Send the link another way")); must("the server says no: it is said on the page", words("Please try again in a minute."), 15000); shot("8-no-link"); assertEquals(null, Live.id); works = true
         tap(By.desc("Get help")); tap(words("Send the link another way")); until("it is on") { Live.id == "tt" }; assertTrue("My screen was chosen", Live.pictures); Thread.sleep(2500); shot("9-send-with"); assertFalse("the side buttons lie over the people", has(By.desc("Stop live help")))
-        assertTrue("the server is told which app this is", said.any { it.startsWith("/live/start") && it.contains("TapThere") })
+        assertTrue("the server is told which app this is", said.any { it.startsWith("/live/start") && it.contains("Ngeya") })
         dev.pressBack(); must("waiting", words("Waiting for your helper")); shot("10-waiting"); tap(words("Copy the link")); Thread.sleep(500)
         here = true; until("they came") { Live.helper }; must("the page says so", words("Your helper is here")); shot("11-here"); assertTrue("both ways to answer", has(words("Speak to your helper")) && has(words("Type to your helper"))); assertTrue("Stop is on the page", box(words("Stop"))?.let { it.bottom <= dev.displayHeight - 4 } == true); assertFalse("the same said twice", has(starts("Your helper cannot see")))
         tap(words("Go to my home screen")); must("the side buttons", By.desc("Stop live help")); Thread.sleep(1500); shot("12-on-the-home-screen")

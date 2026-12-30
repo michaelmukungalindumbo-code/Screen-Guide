@@ -44,8 +44,8 @@ class LiveLookTest {
     // TapThere 0.2, the first test with a real helper (30 Dec)
     @Test fun theLinkInAChatIsNotThePage() {
         val chat = listOf("Back", "A friend", "Help on their phone (ScreenGuide)", "example.org", "Text message", "Send")   // the chat shows the page's name under the link
-        assertFalse("the chat with the link in it", LiveLook.ownPage(chat, emptyList())); assertFalse(LiveLook.ownPage(chat.map { it.replace("ScreenGuide", "TapThere") }, listOf("News of today")))
-        assertTrue("a web page of that name", LiveLook.ownPage(chat, listOf("Help on their phone (TapThere)"))); assertTrue("its own words", LiveLook.ownPage(listOf("Help on their phone", "Their screen", "List of buttons"), emptyList()))
+        assertFalse("the chat with the link in it", LiveLook.ownPage(chat, emptyList())); assertFalse(LiveLook.ownPage(chat.map { it.replace("ScreenGuide", "Ngeya") }, listOf("News of today")))
+        assertTrue("a web page of that name", LiveLook.ownPage(chat, listOf("Help on their phone (Ngeya)"))); assertTrue("its own words", LiveLook.ownPage(listOf("Help on their phone", "Their screen", "List of buttons"), emptyList()))
     }
     @Test fun whatTheyDidIsNotSaidAgain() {
         val own = "zm.tapthere"
