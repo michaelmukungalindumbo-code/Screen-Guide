@@ -154,6 +154,14 @@ Shared files changed in 0.7, so ScreenGuide needs them too: `GuideService.kt`, `
 - Switching on took 77 seconds with 0.7, longer than before: **on his Infinix the page about Ngeya has no three dots when Ngeya opens it**; opened from the phone's list of apps it has them. Now the button opens that list on phones by Transsion and OPPO (`SwitchOn.byList`). Not tried on his phone yet.
 - Only Ngeya's own files changed (`HelpHome.kt`, `Helpers.kt`, `SwitchOn.kt`).
 
+**0.9 and server 1.30.0** (30 December, he said it aloud: "I've found it easier to use the app if I'm using the tablet's hotspot … when I tried using independent mobile networks, MTN and Airtel, the response time is taking forever"). All unit and phone tests passed: https://github.com/michaelmukungalindumbo-code/Screen-Guide/actions/runs/52784710279/artifacts/18255672125 . The server part is **pull request 77 of Screen-Guide-Server and waits for his word**; 0.9 works with 1.29.0 too, only less quickly.
+- Measured with `tapthere-tools/slow.py` (the real server code and the real page in Chrome, a pretend phone, a pretend network; not on MTN or Airtel): the tap reached the phone in half a second on every network; **a new page took 10.5 seconds to reach the helper on a weak network (128 kbit/s up) and 16.5 on a poor one (64)**. Now 3.7 and 7.2, and its words after 1.2 and 1.9.
+- Why: the picture was sent again for our own ring, so the next page waited behind it; it was heavy; the page asked for it in one more trip.
+- App: the picture is as small as the network needs (`LiveShot.size`, 540 down to 260 wide); not sent again for our ring (`LiveShot.still`, Android 14 and later); the words of a new page first when it is slow (`liveWords`, `coming`); newer screens win (`seq`); a picture stuck for 15 seconds is given up (`Server.giveUp`); the two ways to the server are asked together and the quicker one is used (`Server.race`: one of his networks refuses the first one).
+- Server: `same`, `coming`, `seq`, `took`, `/left`, the picture inside `/view`, a helper counts as gone after 20 seconds and not 8, a lost tap is sent again and is still one (`cid`), "Their network is slow" / "Your network is slow". `tests/test_v1300_slow.py`.
+- The helper's link is on onrender.com, the address one of his mobile networks refused on 14 December. A helper on that network could not open it at all. Not solved: the relay's address has his full name in it; an own web address for Ngeya would be the answer (before Google Play).
+- For ScreenGuide later: `GuideService.kt`, `LiveShot.kt`, `Server.kt`, `Guides.kt`, `MainActivity.kt`.
+
 **Open question to him** (asked on 30 December, not answered): may Ngeya's test versions update themselves as ScreenGuide does (`Updater.kt`)? After one last unlock the switch should then stay on. It needs a new file in `.github/workflows/`, public downloads, and the right to install in test versions only (`HelpAppTest.whatTapThereMayDo` forbids it now). Google Play would end the lock too.
 
 **Released:** server 1.28.9, pull request 75 in `Screen-Guide-Server`, on 30 December, when the owner wrote "Release pull request 75". The helper's page says Ngeya for Ngeya 0.4 (an older TapThere still gets ScreenGuide's name), and `/live/privacy` was seen live.
@@ -164,6 +172,7 @@ Shared files changed in 0.7, so ScreenGuide needs them too: `GuideService.kt`, `
 Check whether they are merged before you say anything about them.
 
 **Not tested yet with real people:**
+- ⬜ 0.9 on MTN and Airtel, after server 1.30.0: does the helper's page say whose network is slow, and how long does a new page take;
 - ⬜ 0.8 on his phone: the list of apps, then Ngeya, then the three dots; how long it takes now;
 - ⬜ 0.7 with server 1.29.0: a picture of the helper's page in Drive with the menu open;
 - ⬜ 0.6 on his phone: the three steps, and back by itself; the words go soon after a tap; Ask puts the question, No opens the SMS with the link in it, and the next Ask opens the SMS at once; Type opens the keyboard at once; a tap on the voice card plays it again
