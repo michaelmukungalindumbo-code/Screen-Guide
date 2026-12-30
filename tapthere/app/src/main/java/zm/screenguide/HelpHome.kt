@@ -233,9 +233,10 @@ class HelpHome : Activity() {
         val copy = row("copy", "Copy the link") { copy() }
         // 0.5: the first time, they say how it goes to this person. Nothing opens by itself.
         if (both && Helpers.choosing) {
-            col.addView(head("How should $name get the link?", "Choose one, then tap Send there. Nothing is shown until $name opens the link."))
-            col.addView(space()); col.addView(face(o!!, 80).apply { layoutParams = LinearLayout.LayoutParams(dp(80), dp(80)).apply { gravity = Gravity.CENTER_HORIZONTAL } }); col.addView(space())
-            col.addView(plate(row("chat", "Send in WhatsApp", "If $name has WhatsApp") { sendBy(o, false) }, row("phone", "Send as SMS", "If $name has no WhatsApp") { sendBy(o, true) }, copy))
+            col.addView(head("Does $name have WhatsApp?", "The link goes there, and you tap Send. Nothing is shown until $name opens it."))
+            col.addView(space())
+            if (resources.configuration.screenHeightDp >= 700 && resources.configuration.fontScale < 1.2f) { col.addView(face(o!!, 80).apply { layoutParams = LinearLayout.LayoutParams(dp(80), dp(80)).apply { gravity = Gravity.CENTER_HORIZONTAL } }); col.addView(space()) }   // a small phone needs the room for Stop
+            col.addView(plate(row("chat", "Yes, send in WhatsApp") { sendBy(o!!, false) }, row("phone", "No, send an SMS", "Also if you are not sure") { sendBy(o!!, true) }, copy))
             col.addView(stop()); return
         }
         col.addView(head("Waiting for ${name ?: "your helper"}", "Did you send the link? Nothing is shown until ${name ?: "your helper"} opens it."))
