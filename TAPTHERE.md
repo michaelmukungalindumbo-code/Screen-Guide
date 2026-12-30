@@ -125,4 +125,10 @@ Check whether they are merged before you say anything about them.
 - ⬜ What the helper sees on their own phone (no recording of it yet)
 - ⬜ A helper in another town, on a slow network
 
-**Before Google Play:** the declarations for accessibility and screen sharing, a contact address on TapThere's own privacy page, a release key, and the name. A quick web search found no app called exactly "TapThere", but that is not a legal check: he should check the name with PACRA too. The name can still change.
+**Before Google Play:** the declarations for accessibility and screen sharing, a contact address on TapThere's own privacy page, a release key, and the name.
+
+**The name is not free of trouble** (checked 30 December; an earlier note here said that no app was called TapThere, and that was wrong):
+- TapThere, Inc. (USA) had a live-video app of exactly this name from about 2014. It became Wormhole Labs and has closed. Its US trademark TAPTHERE (registration 5163777, phone software for calls and messages) is shown by the US trademark office as cancelled (section 8). Its App Store page lists no apps.
+- "Tap Here: Phone Help with AI" is on Google Play and the App Store now, and shows people where to tap: nearly the same name for nearly the same job. "TapTogether" (help a parent with their Android phone) is close too. TAPHERE! was also a registered US trademark for phone communication software.
+- Not checked: PACRA (Zambia), the Play Store's own search page (it does not allow our tools), other countries.
+- The owner has not decided yet whether to change the name. Change it before Google Play: the app id `zm.tapthere` cannot be changed after that.
