@@ -803,7 +803,7 @@ class LiveGuideTest {
         try {
             Live.start("t5", "k", "https://example.org/live/t5", true); chatApp("contact"); Thread.sleep(3500); assertTrue("a picture before anybody opened the link", pics.isEmpty() && sent.isEmpty())
             helperThere = true; waitFor("a picture of the screen", 15000) { pics.isNotEmpty() }; Thread.sleep(2500)
-            val b = last(); keep("live-44-what-the-helper-sees"); shot("live-45-their-phone"); assertEquals(540, b.width); assertTrue("the whole screen: ${b.width} x ${b.height}", Math.abs(b.height / 540.0 - dev.displayHeight / dev.displayWidth.toDouble()) < 0.12)
+            val b = last(); keep("live-44-what-the-helper-sees"); shot("live-45-their-phone"); assertTrue("the first ones may be a little smaller, until the network is known (0.9): ${b.width}", b.width == 540 || b.width == LiveShot.SIZES[LiveShot.FIRST].first); assertTrue("the whole screen: ${b.width} x ${b.height}", Math.abs(b.height / b.width.toDouble() - dev.displayHeight / dev.displayWidth.toDouble()) < 0.12)
             assertTrue("a small picture: ${pics.last().length}", pics.last().length < 160_000)
             val number = box(By.text("+123 45 6789012"))!!; val name = box(By.text("A friend"))!!
             // Its box is as wide as the screen; the paint is on the digits ("+" alone is left), and the name beside it is not touched
@@ -962,7 +962,7 @@ class LiveGuideTest {
             assertTrue("nothing is known of the network yet: the words are there at once, then the picture", list().first().kind == "words" && list().first { it.kind == "picture" }.wide == LiveShot.SIZES[LiveShot.FIRST].first)
             Thread.sleep(3500); val t = System.currentTimeMillis(); chatApp("contact"); waitFor("its picture", 20000) { since(t, "picture", "Voice call") != null }; keep("live-95-a-small-picture")
             val w = since(t, "words", "Voice call"); val p = since(t, "picture", "Voice call")!!; assertNotNull("the words of the new page: ${list().map { it.kind }}", w); assertTrue("before its picture", w!!.at < p.at && w.seq < p.seq)
-            assertTrue("smaller: ${p.wide}", p.wide <= LiveShot.SIZES[2].first); assertTrue("the server hears how slow it is: ${p.took}", p.took >= 3000); assertFalse("short numbers", Regex("0\\.\\d{6}").containsMatchIn(p.app))
+            assertTrue("smaller: ${p.wide}", p.wide <= LiveShot.SIZES[2].first); assertTrue("the server hears how slow it is: ${p.took}", p.took >= 3000); assertFalse("short numbers", Regex("0\\.\\d{6}").containsMatchIn(p.app)); shot("live-96-a-weak-network"); keep("live-97-small")
             // The network is quick again: better pictures, and no words before them
             slow = 0L; for (page in listOf("filesmany", "contact", "filesmany", "contact")) { chatApp(page); Thread.sleep(3000) }
             val t2 = System.currentTimeMillis(); chatApp("filesmany"); waitFor("a better picture", 20000) { since(t2, "picture", "Recording") != null }; assertTrue("as good as before: ${since(t2, "picture", "Recording")!!.wide}", since(t2, "picture", "Recording")!!.wide >= 420); assertTrue("no words before it", since(t2, "words", "Recording") == null)
