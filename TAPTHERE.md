@@ -1,6 +1,6 @@
 # Ngeya (called TapThere until 30 December): read this first
 
-**The app is called Ngeya from version 0.4.** It is the owner's own word from a Zambian language; he says it means a light, like a lantern, that leads you somewhere. He said it in a voice call, so **the spelling and the language are still to be confirmed by him in writing**. Only what people see was changed. This file, the folders, the branches, the test names and the app id `zm.tapthere` still say tapthere, and "TapThere" below means this app.
+**The app is called Ngeya from version 0.4.** It is a **Mbunda** word, the owner's own choice; he says it means a light, like a lantern, that leads you somewhere. He confirmed the spelling, Ngeya, and the language in writing on 30 December. Only what people see was changed. This file, the folders, the branches, the test names and the app id `zm.tapthere` still say tapthere, and "TapThere" below means this app.
 
 Notes for a new Claude chat that works only on **TapThere**. For TapThere, this file takes the place of the repository's `CLAUDE.md`, which is for ScreenGuide's AI fixer. State on 30 December 2026.
 
@@ -129,7 +129,7 @@ Check whether they are merged before you say anything about them.
 - ⬜ What the helper sees on their own phone (no recording of it yet)
 - ⬜ A helper in another town, on a slow network
 
-**Before Google Play:** the final app id (`zm.tapthere` was kept in 0.4 so that the test version updates in place and his helpers stay; change it once he has confirmed the spelling, because it can never change after publishing), the declarations for accessibility and screen sharing, a contact address on TapThere's own privacy page, a release key, and the name.
+**Before Google Play:** the final app id (`zm.tapthere` was kept in 0.4 so that the test version updates in place and his helpers stay; change it in the last version before publishing, because it can never change after that; the phone then sees a new app, so the switch and the helpers must be set again), the declarations for accessibility and screen sharing, a contact address on TapThere's own privacy page, a release key, and the name.
 
 **The name** (all checked on 30 December by web search only; not checked: PACRA, the Play Store's own search page, which does not allow our tools, and other countries):
 - **Ngeya**: his choice. No app, company or trademark of this name was found; a singer has it as a surname. Close-sounding: Neya, Genaya. No dictionary page for the word was found either, so the meaning rests on his word. People outside Zambia will not know it: shop title idea "Ngeya: Phone Help" (30 letters at most).
