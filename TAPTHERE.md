@@ -162,6 +162,11 @@ Shared files changed in 0.7, so ScreenGuide needs them too: `GuideService.kt`, `
 - The helper's link is on onrender.com, the address one of his mobile networks refused on 14 December. A helper on that network could not open it at all. Not solved: the relay's address has his full name in it; an own web address for Ngeya would be the answer (before Google Play).
 - For ScreenGuide later: `GuideService.kt`, `LiveShot.kt`, `Server.kt`, `Guides.kt`, `MainActivity.kt`.
 
+**0.10** (his picture of the front page, 31 December, a red box around the two lines at the bottom: "Some of this information should be in the tutorial"). All unit and phone tests passed: https://github.com/michaelmukungalindumbo-code/Screen-Guide/actions/runs/52938620965/artifacts/18319680112 (sent to him on 31 December).
+- There was no tutorial. Now: three short pages with a drawing each, the first time Ngeya is opened (before the switch), and in the menu as "How Ngeya works" (`HowItWorks.kt`, `HelpHome.how`). Skip, Next, Start; the phone's back goes one page back.
+- **Rule: the front page is for asking.** "They never see bank, PIN or password screens" and "They can never tap or type for you" are gone from it; "Long numbers are painted over" too. What they choose ("My screen", "Only words") is still explained under the choice. The two lines also stay on the page while a helper is there, and in short on the page where they agree (Google asks for that).
+- Only Ngeya's own files changed.
+
 **Open question to him** (asked on 30 December, not answered): may Ngeya's test versions update themselves as ScreenGuide does (`Updater.kt`)? After one last unlock the switch should then stay on. It needs a new file in `.github/workflows/`, public downloads, and the right to install in test versions only (`HelpAppTest.whatTapThereMayDo` forbids it now). Google Play would end the lock too.
 
 **Released:** server 1.28.9, pull request 75 in `Screen-Guide-Server`, on 30 December, when the owner wrote "Release pull request 75". The helper's page says Ngeya for Ngeya 0.4 (an older TapThere still gets ScreenGuide's name), and `/live/privacy` was seen live.
