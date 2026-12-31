@@ -78,7 +78,7 @@ class TapThereTest {
         try {
             for (look in listOf("dark", "light")) {
                 Profile.set(ctx, "theme", look); fresh(); shot("40-how-1-$look"); next("Next"); must("the second page", words(titles[1])); assertTrue(has(starts("They can never tap or type for you"))); shot("40-how-2-$look")
-                next("Next"); must("the third page", words(titles[2])); assertTrue(has(words("They never see bank, PIN or password screens")) && !has(words("Skip"))); shot("40-how-3-$look")
+                next("Next"); must("the third page", words(titles[2])); assertTrue(has(words("They never see bank, PIN or password screens")) && !has(words("Skip"))); shot("40-how-3-$look"); val low = box(words("When nobody is helping you, nothing is sent"))!!; val b = box(words("Start"))!!; assertTrue("all three are in sight on a small phone: $low above $b", low.height() >= 30 && low.bottom < b.top - 20)
             }
             dev.pressBack(); must("back: the page before", words(titles[1])); next("Next"); next("Start"); must("then what was there before", words("One step before you start")); open(); assertFalse("only the first time", has(words(titles[0])))
             fresh(); tap(words("Skip")); must("skipped", words("One step before you start"))

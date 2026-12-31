@@ -151,18 +151,16 @@ class HelpHome : Activity() {
             if (!last) addView(tv("Skip", 16f, mute, true).apply { gravity = Gravity.CENTER; minWidth = dp(64); minHeight = dp(48); background = press(ColorDrawable(Color.TRANSPARENT), 24); asButton(this); setOnClickListener { howDone() } })
         })
         val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        col.addView(space(4))
-        val h = minOf(dp(if (page.rows.isEmpty()) 270 else 190), m.heightPixels * (if (page.rows.isEmpty()) 38 else 26) / 100)
-        col.addView(FrameLayout(this).apply {
-            layoutParams = lp(0, MATCH, h); addView(HowArt(context, howAt, dark, amber, ink, mute), FrameLayout.LayoutParams(MATCH, MATCH))
-            // The hand under the ring on their own phone, and the shield at the corner of the other one
-            if (howAt == 1) addView(IconView(context, "hand", ink).apply { importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO }, FrameLayout.LayoutParams(h * 36 / 100, h * 36 / 100, Gravity.CENTER).apply { leftMargin = h * 24 / 100; topMargin = h * 24 / 100 })
-            if (howAt == 2) addView(IconView(context, "shield", onAmber).apply { val s = h * 7 / 100; setPadding(s, s, s, s); background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(amber) }; importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO }, FrameLayout.LayoutParams(h * 34 / 100, h * 34 / 100, Gravity.CENTER).apply { leftMargin = h * 56 / 100; topMargin = h * 50 / 100 })
-        })
+        // The drawing takes the room the words leave. The hand on their own phone, and the shield at the corner of the other one, stay where they belong at every size.
+        val sign = when (howAt) {
+            1 -> IconView(this, "hand", ink)
+            2 -> IconView(this, "shield", onAmber).apply { val r = dp(9); setPadding(r, r, r, r); background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(amber) } }
+            else -> null
+        }?.apply { importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO }
+        col.addView(HowBox(this, HowArt(this, howAt, dark, amber, ink, mute), sign, if (howAt == 1) 68f else 48f, 46f, if (howAt == 1) 48f else 62f), LinearLayout.LayoutParams(MATCH, dp(112), 1f))
         col.addView(tv(page.title, 26f, ink, true).apply { gravity = Gravity.CENTER_HORIZONTAL; layoutParams = lp(18); if (Build.VERSION.SDK_INT >= 28) isAccessibilityHeading = true })
         if (page.under.isNotEmpty()) col.addView(tv(page.under, 17f, mute).apply { gravity = Gravity.CENTER_HORIZONTAL; layoutParams = lp(10) })
         if (page.rows.isNotEmpty()) col.addView(plate(*page.rows.map { (i, t) -> row(i, t) }.toTypedArray()))
-        col.addView(space(4))
         all.addView(ScrollView(this).apply { isFillViewport = true; isVerticalScrollBarEnabled = false; addView(col, FrameLayout.LayoutParams(MATCH, WRAP)) }, LinearLayout.LayoutParams(MATCH, 0, 1f))
         all.addView(LinearLayout(this).apply {   // where they are: the long one
             gravity = Gravity.CENTER; layoutParams = lp(12); contentDescription = "Page ${howAt + 1} of ${HowItWorks.PAGES.size}"
