@@ -400,7 +400,7 @@ class HelpHome : Activity() {
     private fun sg() = getSharedPreferences("sg", MODE_PRIVATE)
     // Never while somebody helps, before the tutorial is read, or while the switch is off: an update would not open the lock, and the three steps are only shown for a version from a file
     private fun quiet() = enabled() && howAt < 0 && Live.id == null && !busy
-    private fun mayInstall() = HelpUpdate.mayStandIn ?: Build.VERSION.SDK_INT < 26 || packageManager.canRequestPackageInstalls()
+    private fun mayInstall() = HelpUpdate.mayStandIn ?: (Build.VERSION.SDK_INT < 26 || packageManager.canRequestPackageInstalls())
     private fun updates() {
         if (!quiet()) return
         sg().getString("update_failed", null)?.let { why -> sg().edit().remove("update_failed").apply(); HelpUpdate.waiting(this, null); tell("The update", why); return }   // Android's answer to the last try, said once
