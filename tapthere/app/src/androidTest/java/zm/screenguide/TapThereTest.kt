@@ -51,7 +51,7 @@ class TapThereTest {
     @Before fun on() {
         assumeTrue(App.help)
         Configurator.getInstance().uiAutomationFlags = UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES; Configurator.getInstance().waitForIdleTimeout = 0
-        dev = UiDevice.getInstance(ins); ctx.getSharedPreferences("sg", 0).edit().clear().commit(); ctx.getSharedPreferences("helpers", 0).edit().clear().commit(); Profile.set(ctx, "theme", "light"); Guides.load(ctx); Guides.setLang(ctx, "en")
+        dev = UiDevice.getInstance(ins); ctx.getSharedPreferences("sg", 0).edit().clear().putBoolean("how_seen", true).commit(); ctx.getSharedPreferences("helpers", 0).edit().clear().commit(); Profile.set(ctx, "theme", "light"); Guides.load(ctx); Guides.setLang(ctx, "en")
         here = false; works = true; said.clear(); Live.stop(); Helpers.now = ""; Helpers.choosing = false; slow = 0L
         Server.standIn = { path, body -> said.add("$path $body")
             if (path == "/live/start") { if (slow > 0) Thread.sleep(slow); if (works) 200 to "{\"id\":\"tt\",\"key\":\"k\",\"url\":\"https://example.org/live/tt\"}" else 503 to "{\"detail\":\"Please try again in a minute.\"}" } else 200 to JSONObject().put("helper", here).put("point", JSONObject.NULL).toString() }
@@ -67,8 +67,24 @@ class TapThereTest {
         service(true); must("it sees by itself that it is on", words("Need help with your phone?"), 12000); shot("4-first"); assertNotNull(box(By.desc("Get help")))
         Profile.set(ctx, "theme", "dark"); open(); shot("4-first-dark"); val b = box(By.desc("Get help"))!!; assertTrue("a big button: $b", b.width() >= dev.displayWidth * 34 / 100 && b.bottom < dev.displayHeight)
         // The choice, and what it means
-        tap(By.desc("Only words")); must("it says so", starts("No pictures, only the words")); shot("5-only-words"); find(words("They can never tap or type for you")); shot("5-down")
+        tap(By.desc("Only words")); must("it says so", starts("No pictures, only the words")); shot("5-only-words"); assertFalse("the front page is for asking: this is in the tutorial (0.10)", has(starts("They can never tap")) || has(starts("They never see bank"))); val low = box(starts("No pictures, only the words"))!!; assertTrue("all of it in sight: $low", low.bottom <= dev.displayHeight - 8)
         sh("settings put system font_scale 1.3"); Thread.sleep(2500); open(); shot("6-big-words"); assertNotNull(box(By.desc("Get help")))
+    }
+    // 0.10 (the owner, 31 Dec: "Some of this information should be in the tutorial")
+    @Test fun theTutorial() {
+        val titles = HowItWorks.PAGES.map { it.title }; service(false)
+        fun fresh() { ctx.getSharedPreferences("sg", 0).edit().clear().commit(); ctx.startActivity(ctx.packageManager.getLaunchIntentForPackage(ctx.packageName)!!.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)); must("the tutorial comes first", words(titles[0])); Thread.sleep(500) }
+        fun next(t: String) { val r = box(words(t))!!; assertTrue("$t is on the page: $r", r.height() >= 40 && r.bottom <= dev.displayHeight - 4); tap(words(t)) }
+        try {
+            for (look in listOf("dark", "light")) {
+                Profile.set(ctx, "theme", look); fresh(); shot("40-how-1-$look"); next("Next"); must("the second page", words(titles[1])); assertTrue(has(starts("They can never tap or type for you"))); shot("40-how-2-$look")
+                next("Next"); must("the third page", words(titles[2])); assertTrue(has(words("They never see bank, PIN or password screens")) && !has(words("Skip"))); shot("40-how-3-$look")
+            }
+            dev.pressBack(); must("back: the page before", words(titles[1])); next("Next"); next("Start"); must("then what was there before", words("One step before you start")); open(); assertFalse("only the first time", has(words(titles[0])))
+            fresh(); tap(words("Skip")); must("skipped", words("One step before you start"))
+            service(true); must("it is on", words("Need help with your phone?"), 12000); tap(By.desc("Menu")); shot("41-menu"); tap(words("How ${App.name} works")); must("again, from the menu", words(titles[0])); dev.pressBack(); must("back to the front page", words("Need help with your phone?"))
+            sh("settings put system font_scale 1.3"); Thread.sleep(2500); fresh(); shot("42-how-1-big"); next("Next"); shot("42-how-2-big"); next("Next"); shot("42-how-3-big"); next("Start")
+        } finally { sh("settings put system font_scale 1.0"); Thread.sleep(1500) }
     }
     // 0.6 (the owner's recording, 30 Dec): installed from a file, so Android has locked the switch. One step at a time, and back by itself.
     @Test fun theSwitchIsLocked() {
@@ -161,7 +177,7 @@ class TapThereTest {
         assertEquals("they helped once", listOf(1), Helpers.all(ctx).map { it.count })
         Helpers.keep(ctx, Helpers.all(ctx) + listOf(Helpers.One("Chanda Mwape", "0966000222", 4, now - day), Helpers.One("Aunt Mary", "0955000333", 1, now - 9 * day)))
         for (look in listOf("light", "dark")) { Profile.set(ctx, "theme", look); open(); must("the people", words("Who can help you now?")); shot("17-people-$look") }
-        assertTrue(has(words("Helped you today")) && has(words("Helped you yesterday"))); find(words("They never see bank, PIN or password screens")); shot("17-people-down"); open()
+        assertTrue(has(words("Helped you today")) && has(words("Helped you yesterday"))); find(starts("Pictures of your screen")); assertFalse("in the tutorial now", has(starts("They never see bank"))); shot("17-people-down"); open()
         tap(words("Chanda Mwape")); must("about them", words("Ask Chanda to help")); shot("18-one-person"); tap(words("Take Chanda off this list")); until("off the list") { Helpers.all(ctx).none { it.name.startsWith("Chanda") } }; Thread.sleep(900); assertFalse(has(words("Chanda Mwape")))
         here = false; tap(By.desc("Ask Aunt Mary")); until("asked with one tap", 15000) { Live.id == "tt" }; tap(words("SMS")); until("the message") { dev.currentPackageName != ctx.packageName }; Thread.sleep(2000); shot("19-asked"); open(); must("waiting", words("Waiting for Aunt Mary"))
         Live.stop(); Helpers.now = ""; must("the page follows", words("Who can help you now?")); tap(By.desc("Menu")); must("the menu", words("Look")); shot("20-menu"); tap(words("Look")); must("the looks", words("Light")); shot("21-look"); tap(words("Light")); must("light now", By.desc("Menu")); assertEquals("light", Profile.str(ctx, "theme", "auto"))

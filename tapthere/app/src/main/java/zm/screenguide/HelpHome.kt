@@ -47,6 +47,7 @@ class HelpHome : Activity() {
     private var pics = true                                             // "My screen" or "Only words": seen on the page, with what it means, each time
     private var asked: (() -> Unit)? = null                             // what they wanted before it was switched on
     private var onScreen: ((Int, Intent?) -> Unit)? = null
+    private var howAt = -1                                              // 0.10: the page of the tutorial (HowItWorks), or -1
 
     private val dark: Boolean get() = when (Profile.str(this, "theme", "auto")) {
         "light" -> false; "dark" -> true
@@ -97,6 +98,8 @@ class HelpHome : Activity() {
         super.onCreate(b)
         Crash.install(this); Crash.sendPending(this); Guides.load(this)
         root = FrameLayout(this); setContentView(root)
+        howAt = b?.getInt("how", -1) ?: if (HowItWorks.seen(this)) -1 else 0
+        if (Build.VERSION.SDK_INT >= 36) onBackInvokedDispatcher.registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT) { if (!howBack()) finish() }
         bars()
         root.setOnApplyWindowInsetsListener { v, ins ->
             if (Build.VERSION.SDK_INT >= 30) ins.getInsets(android.view.WindowInsets.Type.systemBars() or android.view.WindowInsets.Type.displayCutout()).let { v.setPadding(it.left, it.top, it.right, it.bottom) }
@@ -114,16 +117,19 @@ class HelpHome : Activity() {
     override fun onWindowFocusChanged(on: Boolean) { super.onWindowFocusChanged(on); if (on) bars() }
     override fun onResume() { super.onResume(); Server.race(); drawn = ""; tick.run(); if (enabled()) asked?.let { asked = null; it() } }
     override fun onPause() { super.onPause(); ui.removeCallbacks(tick) }
+    override fun onSaveInstanceState(b: Bundle) { super.onSaveInstanceState(b); b.putInt("how", howAt) }
+    @Deprecated("Deprecated in Java") override fun onBackPressed() { @Suppress("DEPRECATION") if (!howBack()) super.onBackPressed() }
     override fun onDestroy() { panel?.dismiss(); ui.removeCallbacksAndMessages(null); super.onDestroy() }
     private val tick = object : Runnable { override fun run() { val now = state(); if (now != drawn) build(now); ui.removeCallbacks(this); ui.postDelayed(this, 700) } }
     private fun enabled() = (Settings.Secure.getString(contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES) ?: "").contains("$packageName/")
     private fun people() = Helpers.all(this)
-    private fun state(): String = listOf(when { Live.id != null -> if (Live.helper) "here" else "wait"; busy -> "wait"; !enabled() -> "off"; people().isEmpty() -> "first"; else -> "people" }, Live.pictures, pics, busy, note, tried(), agreed(), Helpers.choosing, wanted, flight(), SwitchOn.step(this)).joinToString("/")
+    private fun state(): String = listOf(when { Live.id != null -> if (Live.helper) "here" else "wait"; busy -> "wait"; howAt >= 0 -> "how"; !enabled() -> "off"; people().isEmpty() -> "first"; else -> "people" }, Live.pictures, pics, busy, note, tried(), agreed(), Helpers.choosing, wanted, flight(), SwitchOn.step(this), howAt).joinToString("/")
     private fun again() { drawn = ""; tick.run() }
 
     private fun build(s: String) {
         drawn = s; val which = s.substringBefore('/')
         root.background = Skin("glass", dark, resources.displayMetrics.density, FloatArray(8))
+        if (which == "how") { how(); return }
         val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(18), dp(6), dp(18), dp(18)) }
         col.addView(top())
         when (which) { "off" -> off(col); "first" -> first(col); "people" -> helpers(col); "wait" -> waiting(col); else -> here(col) }
@@ -134,6 +140,40 @@ class HelpHome : Activity() {
         root.removeAllViews(); root.addView(sc, FrameLayout.LayoutParams(if (w > most) most else MATCH, MATCH, Gravity.CENTER_HORIZONTAL))
         if (at > 0 && note.isEmpty()) sc.post { sc.scrollTo(0, at) }   // something to read: from the top
     }
+    // 0. How it works: one picture and one thing to know on each page. The button stays at the bottom, also with large letters.
+    private fun how() {
+        val page = HowItWorks.PAGES[howAt]; val last = howAt == HowItWorks.PAGES.lastIndex; val m = resources.displayMetrics
+        val all = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(18), dp(6), dp(18), dp(18)) }
+        all.addView(LinearLayout(this).apply {
+            gravity = Gravity.CENTER_VERTICAL; layoutParams = lp(0, MATCH, dp(56))
+            addView(RingMark(context, amber), LinearLayout.LayoutParams(dp(30), dp(30)).apply { rightMargin = dp(12) })
+            addView(tv(App.name, 21f, ink, true).apply { layoutParams = LinearLayout.LayoutParams(0, WRAP, 1f) })
+            if (!last) addView(tv("Skip", 16f, mute, true).apply { gravity = Gravity.CENTER; minWidth = dp(64); minHeight = dp(48); background = press(ColorDrawable(Color.TRANSPARENT), 24); asButton(this); setOnClickListener { howDone() } })
+        })
+        val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        col.addView(space(4))
+        val h = minOf(dp(if (page.rows.isEmpty()) 270 else 190), m.heightPixels * (if (page.rows.isEmpty()) 38 else 26) / 100)
+        col.addView(FrameLayout(this).apply {
+            layoutParams = lp(0, MATCH, h); addView(HowArt(context, howAt, dark, amber, ink, mute), FrameLayout.LayoutParams(MATCH, MATCH))
+            // The hand under the ring on their own phone, and the shield at the corner of the other one
+            if (howAt == 1) addView(IconView(context, "hand", ink).apply { importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO }, FrameLayout.LayoutParams(h * 36 / 100, h * 36 / 100, Gravity.CENTER).apply { leftMargin = h * 24 / 100; topMargin = h * 24 / 100 })
+            if (howAt == 2) addView(IconView(context, "shield", onAmber).apply { val s = h * 7 / 100; setPadding(s, s, s, s); background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(amber) }; importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO }, FrameLayout.LayoutParams(h * 34 / 100, h * 34 / 100, Gravity.CENTER).apply { leftMargin = h * 56 / 100; topMargin = h * 50 / 100 })
+        })
+        col.addView(tv(page.title, 26f, ink, true).apply { gravity = Gravity.CENTER_HORIZONTAL; layoutParams = lp(18); if (Build.VERSION.SDK_INT >= 28) isAccessibilityHeading = true })
+        if (page.under.isNotEmpty()) col.addView(tv(page.under, 17f, mute).apply { gravity = Gravity.CENTER_HORIZONTAL; layoutParams = lp(10) })
+        if (page.rows.isNotEmpty()) col.addView(plate(*page.rows.map { (i, t) -> row(i, t) }.toTypedArray()))
+        col.addView(space(4))
+        all.addView(ScrollView(this).apply { isFillViewport = true; isVerticalScrollBarEnabled = false; addView(col, FrameLayout.LayoutParams(MATCH, WRAP)) }, LinearLayout.LayoutParams(MATCH, 0, 1f))
+        all.addView(LinearLayout(this).apply {   // where they are: the long one
+            gravity = Gravity.CENTER; layoutParams = lp(12); contentDescription = "Page ${howAt + 1} of ${HowItWorks.PAGES.size}"
+            for (i in HowItWorks.PAGES.indices) addView(View(context).apply { background = shape(if (i == howAt) amber else line, 4) }, LinearLayout.LayoutParams(dp(if (i == howAt) 24 else 8), dp(8)).apply { leftMargin = dp(4); rightMargin = dp(4) })
+        })
+        all.addView(wide(if (last) "Start" else "Next", amber, onAmber) { if (last) howDone() else { howAt++; again() } })
+        val most = dp(560); root.removeAllViews(); root.addView(all, FrameLayout.LayoutParams(if (m.widthPixels > most) most else MATCH, MATCH, Gravity.CENTER_HORIZONTAL))
+    }
+    private fun howDone() { HowItWorks.done(this); howAt = -1; again() }
+    // The phone's own back: the page before; from the first one out, or to where they came from
+    private fun howBack(): Boolean { if (howAt < 0 || Live.id != null || busy) return false; if (howAt == 0 && !HowItWorks.seen(this)) return false; howAt--; again(); return true }
     private fun top() = LinearLayout(this).apply {
         gravity = Gravity.CENTER_VERTICAL; layoutParams = lp(0, MATCH, dp(56))
         addView(RingMark(context, amber), LinearLayout.LayoutParams(dp(30), dp(30)).apply { rightMargin = dp(12) })
@@ -153,7 +193,7 @@ class HelpHome : Activity() {
             }
             addView(half("phone", "My screen", pics) { pics = true; again() }); addView(half("chat", "Only words", !pics) { pics = false; again() })
         })
-        addView(tv(if (pics) "Pictures of your screen, also of photos and messages you open. Long numbers are painted over." + (if (ScreenShare.needed()) " " + LiveShot.ASK_FIRST else "") else "No pictures, only the words on your screen. Uses almost no data.", 14.5f, mute).apply { gravity = Gravity.CENTER; layoutParams = lp(8) })
+        addView(tv(if (pics) "Pictures of your screen, also of photos and messages you open." + (if (ScreenShare.needed()) " " + LiveShot.ASK_FIRST else "") else "No pictures, only the words on your screen. Uses almost no data.", 14.5f, mute).apply { gravity = Gravity.CENTER; layoutParams = lp(8) })
     }
     // What is going on, or went wrong: near the button they tapped, never below the edge of the page
     private fun told(col: LinearLayout) { if (note.isNotEmpty()) col.addView(tv(note, 16f, say, true).apply { gravity = Gravity.CENTER; setPadding(dp(14), dp(10), dp(14), dp(10)); background = shape(card, 18, line); layoutParams = lp(12); accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE }) }
@@ -220,7 +260,7 @@ class HelpHome : Activity() {
                 asButton(this, "Get help"); setOnClickListener { who() }
             }, FrameLayout.LayoutParams(size - dp(40), size - dp(40), Gravity.CENTER))
         })
-        told(col); col.addView(space()); col.addView(choice()); col.addView(safe())
+        told(col); col.addView(space()); col.addView(choice())
     }
 
     // 3. The people who helped before
@@ -243,7 +283,7 @@ class HelpHome : Activity() {
             addView(IconView(context, "plus", say).apply { setPadding(dp(14), dp(14), dp(14), dp(14)); background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(soft) }; layoutParams = LinearLayout.LayoutParams(dp(52), dp(52)).apply { rightMargin = dp(13) } })
             addView(tv("Someone else", 17f, ink, true)); asButton(this, "Someone else"); setOnClickListener { who() }
         })
-        col.addView(space()); col.addView(choice().apply { layoutParams = lp(14) }); col.addView(safe())
+        col.addView(space()); col.addView(choice().apply { layoutParams = lp(14) })
     }
     private fun person(o: Helpers.One) = sheet(o.name) { d, col ->
         col.addView(plate(row("hand", "Ask ${Helpers.short(o.name)} to help") { d.dismiss(); ask(o) }, row("trash", "Take ${Helpers.short(o.name)} off this list", "Only here. Your contacts do not change.") { d.dismiss(); Helpers.keep(this, Helpers.without(people(), o.number)); again() }))
@@ -361,6 +401,7 @@ class HelpHome : Activity() {
     // ---- the menu ----
     private fun menu() = sheet("Menu") { d, col ->
         val look = Profile.str(this, "theme", "auto")
+        col.addView(plate(row("learn", "How ${App.name} works") { d.dismiss(); howAt = 0; again() }))
         col.addView(plate(row("palette", "Look", when (look) { "light" -> "Light"; "dark" -> "Dark"; else -> "Like my phone" }) { d.dismiss(); pick("Look", listOf("auto" to "Like my phone", "light" to "Light", "dark" to "Dark"), look) { Profile.set(this, "theme", it); recreate() } },
             row("speaker", "Language of the voice", mapOf("ny" to "Nyanja", "bem" to "Bemba")[Guides.lang] ?: "English") { d.dismiss(); pick("Language of the voice", listOf("en" to "English", "ny" to "Nyanja", "bem" to "Bemba"), Guides.lang) { Guides.setLang(this, it) } }))
         col.addView(plate(row("gear", "Switch ${App.name} on or off", if (enabled()) "It is on" else "It is off") { d.dismiss(); settings() }, row("shield", "Privacy policy") { d.dismiss(); web(Server.privacyUrl) }))

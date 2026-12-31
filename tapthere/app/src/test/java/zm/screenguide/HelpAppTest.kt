@@ -87,6 +87,13 @@ class HelpAppTest {
         for (t in Regex("Toast.makeText\\(this, if \\(direct\\) \"([^\"]*)\" else \"([^\"]*)\"").find(src("HelpHome.kt"))!!.groupValues.drop(1)) assertTrue(t, t.replace("\${App.name}", "Ngeya").length <= 50)
         assertTrue(SwitchOn.soon(1000L, 1000L + SwitchOn.BACK_MS)); assertFalse("long after", SwitchOn.soon(1000L, 1001L + SwitchOn.BACK_MS)); assertFalse("never asked: the phone was started", SwitchOn.soon(0L, 5L)); assertFalse("the clock was changed", SwitchOn.soon(9000L, 5L))
     }
+    // 0.10 (the owner, 31 Dec): what the helper can and cannot do is told in the tutorial, not on the front page
+    @Test fun theTutorialTellsIt() {
+        val all = HowItWorks.PAGES.joinToString("\n") { p -> p.title + "\n" + p.under + "\n" + p.rows.joinToString("\n") { it.second } }
+        for (w in listOf("They never see bank, PIN or password screens", "They can never tap or type for you", "Long numbers are painted over", "nothing is sent")) assertTrue(w, all.contains(w))
+        assertEquals("short", 3, HowItWorks.PAGES.size); for (p in HowItWorks.PAGES) { assertTrue(p.title, p.title.length <= 42); assertTrue(p.under, p.under.length <= 90) }
+        val h = src("HelpHome.kt"); assertEquals("only while somebody is there", 1, Regex("col\\.addView\\(safe\\(\\)\\)").findAll(h).count()); assertTrue("what they choose is still said where they choose", h.contains("Pictures of your screen, also of photos and messages you open."))
+    }
     @Test fun whatTapThereMayDo() {
         val m = file("src/help/AndroidManifest.xml")
         for (no in listOf("REQUEST_INSTALL", "READ_CONTACTS", "gms.ads", "LOCATION", "READ_MEDIA", "SYSTEM_ALERT", ".MainActivity", ".TestActivity", "CAMERA")) assertFalse(no, m.contains(no))
