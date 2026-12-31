@@ -1,5 +1,6 @@
 package zm.screenguide
 
+import android.content.Context
 import java.net.HttpURLConnection
 import java.net.URL
 import org.json.JSONObject
@@ -21,6 +22,7 @@ object HelpUpdate {
 
     @Volatile internal var standIn: (() -> String?)? = null                 // for TapThereTest: what the small file says. Always null in the app.
     internal fun tried() = standIn != null
+    @Volatile internal var mayStandIn: Boolean? = null                      // for TapThereTest: whether the phone allows it
     @Volatile internal var noFile = false                                   // for TapThereTest: a download that breaks off
     // Did it get an answer, and is there a newer one? Not on the main thread.
     fun check(mine: String): Pair<Boolean, New?> = try {
@@ -31,6 +33,12 @@ object HelpUpdate {
             when (responseCode) { 404 -> true to null; 200 -> true to parse(inputStream.bufferedReader().use { it.readText() }, mine); else -> false to null }
         }
     } catch (e: Exception) { false to null }
+
+    // They went to "Allow from this source" for this one. Written down: some phones close the app at the very moment it is allowed (seen on GitHub's phone, Android 11).
+    const val WAIT_MS = 10 * 60_000L
+    fun waiting(c: Context, n: New?) = c.getSharedPreferences("sg", Context.MODE_PRIVATE).edit().run { if (n == null) remove("update_for") else putString("update_for", JSONObject().put("version", n.found.version).put("bytes", n.found.bytes).put("new", n.what).put("at", System.currentTimeMillis()).toString()) }.apply()
+    fun waiting(c: Context, now: Long = System.currentTimeMillis()): New? = waited(c.getSharedPreferences("sg", Context.MODE_PRIVATE).getString("update_for", null), BuildConfig.VERSION_NAME, now)
+    fun waited(s: String?, mine: String, now: Long): New? = s?.let { parse(it, mine) }?.takeIf { now - JSONObject(s).optLong("at") in 0..WAIT_MS }
 
     fun ready(n: New) = "${App.name} ${n.found.version} is ready"
     fun size(n: New) = "${Updater.size(n.found.bytes)} to download. ${App.name} stays switched on."

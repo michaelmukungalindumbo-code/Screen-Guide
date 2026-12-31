@@ -397,15 +397,14 @@ class HelpHome : Activity() {
     }
 
     // ---- a new version (0.11, only in test versions: HelpUpdate) ----
-    private var allowing: HelpUpdate.New? = null   // they went to "Allow from this source" for this one
     private fun sg() = getSharedPreferences("sg", MODE_PRIVATE)
     // Never while somebody helps, before the tutorial is read, or while the switch is off: an update would not open the lock, and the three steps are only shown for a version from a file
     private fun quiet() = enabled() && howAt < 0 && Live.id == null && !busy
-    private fun mayInstall() = Build.VERSION.SDK_INT < 26 || packageManager.canRequestPackageInstalls()
+    private fun mayInstall() = HelpUpdate.mayStandIn ?: Build.VERSION.SDK_INT < 26 || packageManager.canRequestPackageInstalls()
     private fun updates() {
         if (!quiet()) return
-        sg().getString("update_failed", null)?.let { why -> sg().edit().remove("update_failed").apply(); allowing = null; tell("The update", why); return }   // Android's answer to the last try, said once
-        allowing?.let { n -> allowing = null; if (mayInstall()) { update(n); return } }
+        sg().getString("update_failed", null)?.let { why -> sg().edit().remove("update_failed").apply(); HelpUpdate.waiting(this, null); tell("The update", why); return }   // Android's answer to the last try, said once
+        HelpUpdate.waiting(this)?.let { n -> HelpUpdate.waiting(this, null); if (mayInstall()) { update(n); return } }
         val now = System.currentTimeMillis(); if (!HelpUpdate.due(sg().getLong("update_checked", 0L), now) || Server.standIn != null && !HelpUpdate.tried()) return
         sg().edit().putLong("update_checked", now).apply(); look(false)
     }
@@ -427,7 +426,7 @@ class HelpHome : Activity() {
     private fun update(n: HelpUpdate.New) {
         if (!mayInstall()) { sheet("One thing first") { d, col ->
             col.addView(tv(HelpUpdate.ALLOW, 17f, ink).apply { setPadding(dp(4), dp(10), dp(4), dp(2)) })
-            col.addView(wide("Open the page", amber, onAmber) { d.dismiss(); allowing = n; try { if (Build.VERSION.SDK_INT >= 26) startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName"))) } catch (_: Exception) { allowing = null } })
+            col.addView(wide("Open the page", amber, onAmber) { d.dismiss(); HelpUpdate.waiting(this, n); try { if (Build.VERSION.SDK_INT >= 26) startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName"))) } catch (_: Exception) { HelpUpdate.waiting(this, null) } })
         }; return }
         val how = tv("Downloading\u2026", 17f, ink).apply { setPadding(dp(4), dp(10), dp(4), dp(10)); accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE }
         sheet("Updating ${App.name}") { d, col -> d.setCancelable(false); col.addView(how) }; val shown = panel
