@@ -1,1 +1,1 @@
-Ngeya can now update itself.
+The same as 0.11. This one is to try the Update button.

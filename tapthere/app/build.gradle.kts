@@ -18,7 +18,7 @@ android {
         // v0.111: true in the builds GitHub makes for testing (ScreenGuide updates itself); false in the Google Play version
         buildConfigField("boolean", "SELF_UPDATE", "true")
         buildConfigField("boolean", "HELP_APP", help.toString())
-        if (help) { applicationId = "zm.tapthere"; versionCode = 11; versionName = "0.11" }
+        if (help) { applicationId = "zm.tapthere"; versionCode = 12; versionName = "0.12" }
     }
     // TapThere: its own list of pages and permissions, its own icon and words. It has no ads and no sign-in, and does not install anything. Only its test versions may install the next one of themselves (0.11).
     if (help) {
