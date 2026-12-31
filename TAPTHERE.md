@@ -41,7 +41,7 @@ Left out on purpose, they stay in ScreenGuide: teaching a guide, shared tasks, o
 |---|---|
 | TapThere's source, unpacked | this branch, `tapthere-src`, folder `tapthere/` |
 | Tools | this branch, `tapthere-tools/` |
-| Throwaway build branch | `tapthere` (overwritten by each build, **never merged**: `release.yml` would publish it as ScreenGuide) |
+| Throwaway build branch | `tapthere` (overwritten by each build, **never merged**: `release.yml` would publish it as ScreenGuide); `ngeya-release` is the same for a version that goes out |
 | Server (Python, FastAPI, on Render) | repository `Screen-Guide-Server`, file `main.py`, addresses that start with `/live` |
 | Privacy page | `/live/privacy` on the server (from version 1.28.9) |
 
@@ -167,7 +167,13 @@ Shared files changed in 0.7, so ScreenGuide needs them too: `GuideService.kt`, `
 - **Rule: the front page is for asking.** "They never see bank, PIN or password screens" and "They can never tap or type for you" are gone from it; "Long numbers are painted over" too. What they choose ("My screen", "Only words") is still explained under the choice. The two lines also stay on the page while a helper is there, and in short on the page where they agree (Google asks for that).
 - Only Ngeya's own files changed.
 
-**Open question to him** (asked on 30 December, not answered): may Ngeya's test versions update themselves as ScreenGuide does (`Updater.kt`)? After one last unlock the switch should then stay on. It needs a new file in `.github/workflows/`, public downloads, and the right to install in test versions only (`HelpAppTest.whatTapThereMayDo` forbids it now). Google Play would end the lock too.
+**0.11 and 0.12: Ngeya updates itself** (31 December: "Why can't I update it like I update screen guide"; asked whether to add the updater, the new automation file and the public download page for each tested version, he answered "Go ahead").
+- Ngeya's public page: https://github.com/michaelmukungalindumbo-code/Screen-Guide/releases/tag/ngeya . It is a **pre-release**, so ScreenGuide's updater (it asks for the latest release) never sees it: keep it that way. `version.json` there says which version is the newest.
+- **How a version goes out from now on:** write one line in `tapthere/whatsnew.txt`, raise the version, `build.sh`, `phone.sh`, look at the pictures, then `tapthere-tools/release.sh`. He agreed to this for every tested version of Ngeya's app; tell him each time. **Pull requests (server, ScreenGuide) still need his word each time.**
+- The automation file is `tapthere-tools/ngeya-test-version.yml`. `build.sh` puts it only in the throwaway branch; `release.sh` pushes the tested commit to the branch `ngeya-release`, which starts it. It refuses a commit that did not pass on the test phone, or that is not Ngeya. Nothing in `.github/workflows/` on main was changed. (A chat cannot push tags: 403.)
+- App: `HelpUpdate.kt`, `HelpHome.updates`, `offer`, `update`; the download and the installing are ScreenGuide's (`Updater.kt`). Looks once an hour when Ngeya is opened, never while somebody helps, or while the switch is off. The permission is only in `src/help/debug`: the version for Google Play has none of it.
+- Android 11 closes the app at the moment "Allow from this source" is switched on, so what it was about to do is written down (`HelpUpdate.waiting`). ScreenGuide forgets it there (`MainActivity.updateWaiting`): tell its chat.
+- 0.12 is 0.11 with a new number, so that he can try the button.
 
 **Released:** server 1.28.9, pull request 75 in `Screen-Guide-Server`, on 30 December, when the owner wrote "Release pull request 75". The helper's page says Ngeya for Ngeya 0.4 (an older TapThere still gets ScreenGuide's name), and `/live/privacy` was seen live.
 
@@ -177,7 +183,8 @@ Shared files changed in 0.7, so ScreenGuide needs them too: `GuideService.kt`, `
 Check whether they are merged before you say anything about them.
 
 **Not tested yet with real people:**
-- ⬜ 0.9 on MTN and Airtel, after server 1.30.0: does the helper's page say whose network is slow, and how long does a new page take;
+- ⬜ 0.11 by hand (the last three steps), then 0.12 with the Update button: does the switch stay on, does Ngeya open again by itself;
+- ⬜ 0.9 and newer on MTN and Airtel, after server 1.30.0: does the helper's page say whose network is slow, and how long does a new page take;
 - ⬜ 0.8 on his phone: the list of apps, then Ngeya, then the three dots; how long it takes now;
 - ⬜ 0.7 with server 1.29.0: a picture of the helper's page in Drive with the menu open;
 - ⬜ 0.6 on his phone: the three steps, and back by itself; the words go soon after a tap; Ask puts the question, No opens the SMS with the link in it, and the next Ask opens the SMS at once; Type opens the keyboard at once; a tap on the voice card plays it again
