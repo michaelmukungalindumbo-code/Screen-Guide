@@ -44,7 +44,8 @@ class TapThereTest {
         if (on) { sh("settings put secure enabled_accessibility_services ${ctx.packageName}/zm.screenguide.GuideService"); sh("settings put secure accessibility_enabled 1"); for (i in 1..40) { if (sh("dumpsys accessibility").contains(Regex("Bound services:\\{Service\\[label=${App.name}"))) break; Thread.sleep(250) } }
         else { sh("settings delete secure enabled_accessibility_services"); Thread.sleep(1500) }
     }
-    private fun open() { ctx.startActivity(ctx.packageManager.getLaunchIntentForPackage(ctx.packageName)!!.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)); must("the page", By.desc("Menu")); Thread.sleep(700) }
+    private fun launch() = ctx.startActivity(ctx.packageManager.getLaunchIntentForPackage(ctx.packageName)!!.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
+    private fun open() { launch(); must("the page", By.desc("Menu")); Thread.sleep(700) }
     private fun words(t: String) = By.pkg(ctx.packageName).text(t); private fun starts(t: String) = By.pkg(ctx.packageName).textStartsWith(t)
 
     @Volatile private var here = false; @Volatile private var works = true; @Volatile private var slow = 0L; private val question = "How do you want to send the link?"; private val said = java.util.Collections.synchronizedList(ArrayList<String>())
@@ -74,12 +75,12 @@ class TapThereTest {
     @Test fun aNewVersion() {
         service(true); var says: String? = """{"version":"99.1","bytes":3400000,"new":"The helper sees a new page sooner."}"""; HelpUpdate.standIn = { says }; HelpUpdate.noFile = true; HelpUpdate.mayStandIn = false
         try {
-            open(); must("it says so by itself", words("Ngeya 99.1 is ready")); assertTrue(has(words("The helper sees a new page sooner.")) && has(words("3 MB to download. Ngeya stays switched on."))); shot("50-new-version")
+            launch(); must("it says so by itself", words("Ngeya 99.1 is ready")); assertTrue(has(words("The helper sees a new page sooner.")) && has(words("3 MB to download. Ngeya stays switched on."))); shot("50-new-version")
             tap(words("Later")); assertFalse(has(words("Update"))); ctx.getSharedPreferences("sg", 0).edit().putLong("update_checked", 0L).commit(); open(); Thread.sleep(2500); assertFalse("by itself only once", has(words("Ngeya 99.1 is ready")))
             tap(By.desc("Menu")); must("in the menu", words("Check for updates")); find(words("Check for updates")); shot("51-menu"); tap(words("Check for updates")); must("asked: again", words("Ngeya 99.1 is ready")); tap(words("Update"))
             must("the phone must allow it once", words("One thing first")); shot("52-allow"); tap(words("Open the page")); until("the phone's page") { dev.currentPackageName == "com.android.settings" }; Thread.sleep(1200); shot("53-the-phones-page")
             // Android 11 closes Ngeya at the moment it is allowed: so not only back, but opened anew
-            HelpUpdate.mayStandIn = true; open(); must("it goes on by itself; here the download breaks off", starts("The download did not finish"), 12000); shot("54-no-download"); tap(words("OK"))
+            HelpUpdate.mayStandIn = true; launch(); must("it goes on by itself; here the download breaks off", starts("The download did not finish"), 12000); shot("54-no-download"); tap(words("OK"))
             says = """{"version":"0.1","bytes":3400000}"""; tap(By.desc("Menu")); tap(words("Check for updates")); must("nothing newer", words("You have the newest Ngeya.")); tap(words("OK")); says = null; tap(By.desc("Menu")); tap(words("Check for updates")); must("no internet", starts("I could not check")); tap(words("OK"))
             // Never in the middle of help
             says = """{"version":"99.2","bytes":3400000}"""; ctx.getSharedPreferences("sg", 0).edit().putLong("update_checked", 0L).commit(); Live.start("tt", "k", "https://example.org/live/tt", false); open(); Thread.sleep(2500); assertFalse(has(words("Ngeya 99.2 is ready")))
