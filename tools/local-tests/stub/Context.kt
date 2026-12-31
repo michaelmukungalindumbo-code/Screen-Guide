@@ -1,0 +1,5 @@
+package android.content
+interface SharedPreferences { fun getString(k: String, d: String?): String?; fun getBoolean(k: String, d: Boolean): Boolean; fun getInt(k: String, d: Int): Int; fun getLong(k: String, d: Long): Long; fun getStringSet(k: String, d: Set<String>?): MutableSet<String>?; fun contains(k: String): Boolean; val all: Map<String, *>; fun edit(): Editor
+  interface Editor { fun putString(k: String, v: String?): Editor; fun putBoolean(k: String, v: Boolean): Editor; fun putInt(k: String, v: Int): Editor; fun putLong(k: String, v: Long): Editor; fun putStringSet(k: String, v: Set<String>?): Editor; fun remove(k: String): Editor; fun clear(): Editor; fun apply(); fun commit(): Boolean } }
+abstract class Context { companion object { const val MODE_PRIVATE = 0 }; abstract fun getSharedPreferences(n: String, m: Int): SharedPreferences; abstract val packageName: String; abstract val assets: AssetManager; abstract val filesDir: java.io.File; abstract val cacheDir: java.io.File }
+abstract class AssetManager { abstract fun open(n: String): java.io.InputStream }
