@@ -22,14 +22,20 @@ The server has a free plan and falls asleep. The first answer after that takes u
 
 ## Four kinds of guides
 
-1. **Offline tasks** ("free guides", about 60). The phone does them alone: no AI, no server, no internet. The owner's most important feature. Files: `Roads.kt`, `RoadsMore.kt` (one function for each task: page in, answer out), `Ahead.kt` (what each task knows of its whole way, for pages of a new version), `Pages.kt` (windows any app can show), `Explore.kt` (the gallery and its search).
+1. **Offline tasks** ("free guides", about 60). The phone does them alone: no AI, no server, no internet. The owner's most important feature. Files: `Roads.kt`, `RoadsMore.kt` (one function for each task: page in, answer out), `Ahead.kt` (what each task knows of its whole way, for pages of a new version), `Pages.kt` (windows any app can show, and the search of Settings: which word to type for each task), `Explore.kt` (the gallery and its search).
 2. **Taught tasks**: a person shows a task once and the phone writes it down (`Teach…` in `Guides.kt`, `TeachWeb.kt`, `Tidy.kt`).
 3. **Shared tasks**: a taught task posted for everyone (`Status.kt`, `Runs.kt`).
 4. **AI guides** (Smart guide): the server decides each step. These cost money.
 
 `GuideService.kt` reads the screen and shows the ring and the card (`GuideLook.kt`, `RingWindow.kt`). `roadLook` in it is the loop of the offline tasks.
 
-**The rule since v0.186: an offline task never asks the server and never waits for it.** When a page is new to it, in this order: the task's own function, `Pages.kt`, `Ahead.kt` (the nearest next button of the way that is on this page), then "Next: … Not on this page? Go back one page."
+**The rule since v0.186: an offline task never asks the server and never waits for it.** When a page is new to it, in this order: the task's own function, `Pages.kt`, `Ahead.kt` (the nearest next button of the way that is on this page), then "Next: … Not on this page? … tap Help." Help starts again from the first page of the app; in Settings it goes to the search of Settings (`Roads.again`).
+
+## What a phone calls its rows
+
+Every maker uses other words ("Set time automatically", "Auto-set Time"). So a Settings task knows a row in three ways: the names we have seen, the words that say what it is about (`like` in `RoadsMore.kt`), and what the phone itself knows (`roadFacts` in `GuideService.kt`: is the time set by the network, is the dark look on).
+
+**To see how a phone does:** on that phone, ScreenGuide's menu, About ScreenGuide, "Check the Settings tasks". In about a minute it opens every page by itself and writes a report to copy (`SettingsCheck.kt`). A line with `??` is a page that the task does not know, with the names of its rows.
 
 ## Repairing an offline task
 
@@ -38,7 +44,7 @@ The server has a free plan and falls asleep. The first answer after that takes u
 3. Run the quick tests (30 seconds, any computer with Java 17 and Gradle):
 
 ```
-unzip -q screenguide-src-v0.186.zip -d /tmp/src
+unzip -q screenguide-src-v0.187.zip -d /tmp/src
 bash tools/local-tests/run.sh /tmp/src
 bash tools/local-tests/run.sh /tmp/src FuzzTest     # every page it could not follow
 ```
@@ -48,10 +54,10 @@ bash tools/local-tests/run.sh /tmp/src FuzzTest     # every page it could not fo
 ## A new version, from start to end
 
 1. Unzip the newest zip. Change the code. Put `versionCode` + 1 and the next `versionName` in `app/build.gradle.kts` (the first ones in that file are ScreenGuide's, the others Ngeya's).
-2. `bash tools/new-version.sh <folder> 0.187 v187 "App v0.187: …"`. GitHub builds it and runs about 600 tests ("Build APK", 3 minutes).
-3. `gh workflow run screens.yml --ref v187`: the app on a small phone in GitHub (35 minutes). `bash tools/pictures.sh <run> <folder>` saves the pictures. **Look at them.**
+2. `bash tools/new-version.sh <folder> 0.188 v188 "App v0.188: …"`. GitHub builds it and runs about 600 tests ("Build APK", 3 minutes).
+3. `gh workflow run screens.yml --ref v188`: the app on a small phone in GitHub (35 minutes). `bash tools/pictures.sh <run> <folder>` saves the pictures. **Look at them.**
 4. If guides changed: `bash tools/robot.sh <folder> robot1 a1 a2 a3`, and again with `b1 b2 b3`, then `b4 c1`. The robot does the tasks as a person would. A line with `!!` in the `words-` files is a fault.
-5. Open a pull request. Tell the owner in a few lines what changed, with a ⬜ list to try, and ask him to answer "Release app v0.187 (pull request N)".
+5. Open a pull request. Tell the owner in a few lines what changed, with a ⬜ list to try, and ask him to answer "Release app v0.188 (pull request N)".
 6. **Merge only after he names that pull request.** The merge releases it to everyone: "Release APK" does the rest. Afterwards check that the newest release has the new file.
 
 ## Rules of the owner
@@ -70,4 +76,4 @@ bash tools/local-tests/run.sh /tmp/src FuzzTest     # every page it could not fo
 - The search in shared tasks sees only the newest 80.
 - Before a launch in Google Play: a developer account, the declaration for the accessibility service, and the "relay" key that must be the same in Cloudflare and Render.
 - ScreenGuide has everything that it shares with Ngeya up to Ngeya 0.8. Ngeya 0.9 shows the helper whose network is slow; ScreenGuide's own "Get help from someone" does not yet.
-- Files that Ngeya shares with ScreenGuide and that changed in v0.186: `GuideService.kt`, `GuideLook.kt`, `Guides.kt`, `StepNav.kt`.
+- Files that Ngeya shares with ScreenGuide and that changed in v0.186 and v0.187: `GuideService.kt`, `GuideLook.kt`, `Guides.kt`, `StepNav.kt`.
