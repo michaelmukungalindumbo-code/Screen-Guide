@@ -1,3 +1,13 @@
+# ScreenGuide
+
+An Android app that shows people the next thing to tap, on their own screen, in any app. For first-time smartphone users in Zambia.
+
+**To work on it, read [HOW-TO-CONTINUE.md](HOW-TO-CONTINUE.md) first.** The newest version for a phone is under "Releases".
+
+The rest of this page is from the first weeks and is out of date.
+
+---
+
 # Screen Guide
 
 Screen Guide is a mobile app project that currently appears to be built around static guide content and keyword matching. This repository now includes an experimental AI backend layer so the app can answer broader, open-ended questions such as "How do I upload content on YouTube?" when the user asks outside the built-in guide set.
