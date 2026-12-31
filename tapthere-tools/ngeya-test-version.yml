@@ -1,0 +1,38 @@
+name: Ngeya test version
+# The owner said yes on 31 December 2026: Ngeya's test versions update themselves (HelpUpdate.kt), so each tested version goes on a public page.
+# This file is only in Ngeya's throwaway build branch (tapthere-tools/build.sh puts it there), never on main.
+# It starts when tapthere-tools/release.sh pushes a tag "ngeya-v0.12". Nothing is built here: it is the very file that "Build APK" made and that
+# passed on the test phone. The release "ngeya" is a pre-release, so ScreenGuide's updater (it asks for the latest release) never sees it.
+on:
+  push:
+    tags: ["ngeya-v*"]
+permissions:
+  contents: write
+  actions: read
+  checks: read
+concurrency: ngeya-test-version
+jobs:
+  put-out:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          R: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          V="${TAG#ngeya-v}"; [[ "$V" =~ ^[0-9]+(\.[0-9]+)+$ ]] || { echo "Not a version: $TAG"; exit 1; }
+          ok=$(gh api "repos/$R/commits/$SHA/check-runs?per_page=100" --jq '[.check_runs[]|select(.name=="screens" and .conclusion=="success")]|length')
+          [ "$ok" -gt 0 ] || { echo "Not passed on the test phone"; exit 1; }
+          ID=$(gh api "repos/$R/actions/runs?head_sha=$SHA&per_page=50" --jq '[.workflow_runs[]|select(.name=="Build APK" and .conclusion=="success")][0].id // empty')
+          [ -n "$ID" ] || { echo "No finished build"; exit 1; }
+          gh run download "$ID" -R "$R" -n ScreenGuide-apk -D apk
+          A=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | sort -V | tail -1); "$A" dump badging apk/app-debug.apk > badging.txt
+          grep "^package:" badging.txt; grep -q "^package: name='zm.tapthere' versionCode='[0-9]*' versionName='$V'" badging.txt || { echo "This is not Ngeya $V"; exit 1; }
+          T=$(gh api "repos/$R/git/ref/tags/$TAG" --jq .object.sha); NEW=$(gh api "repos/$R/git/tags/$T" --jq .message | head -n 1)
+          cp apk/app-debug.apk "Ngeya-$V.apk"
+          gh release view ngeya -R "$R" > /dev/null 2>&1 || gh release create ngeya -R "$R" --prerelease --latest=false --title "Ngeya test versions" --notes "Test versions of Ngeya: someone you trust sees your screen and shows you where to tap. Ngeya 0.11 and newer update themselves from here (menu, Check for updates)."
+          gh release upload ngeya "Ngeya-$V.apk" -R "$R" --clobber
+          jq -n --arg version "$V" --arg new "$NEW" --argjson bytes "$(stat -c %s "Ngeya-$V.apk")" '{version: $version, bytes: $bytes, new: $new}' > version.json
+          cat version.json; gh release upload ngeya version.json -R "$R" --clobber   # last: phones look here

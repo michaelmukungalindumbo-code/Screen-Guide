@@ -52,7 +52,7 @@ class TapThereTest {
         assumeTrue(App.help)
         Configurator.getInstance().uiAutomationFlags = UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES; Configurator.getInstance().waitForIdleTimeout = 0
         dev = UiDevice.getInstance(ins); ctx.getSharedPreferences("sg", 0).edit().clear().putBoolean("how_seen", true).commit(); ctx.getSharedPreferences("helpers", 0).edit().clear().commit(); Profile.set(ctx, "theme", "light"); Guides.load(ctx); Guides.setLang(ctx, "en")
-        here = false; works = true; said.clear(); Live.stop(); Helpers.now = ""; Helpers.choosing = false; slow = 0L
+        here = false; works = true; HelpUpdate.standIn = null; HelpUpdate.noFile = false; said.clear(); Live.stop(); Helpers.now = ""; Helpers.choosing = false; slow = 0L
         Server.standIn = { path, body -> said.add("$path $body")
             if (path == "/live/start") { if (slow > 0) Thread.sleep(slow); if (works) 200 to "{\"id\":\"tt\",\"key\":\"k\",\"url\":\"https://example.org/live/tt\"}" else 503 to "{\"detail\":\"Please try again in a minute.\"}" } else 200 to JSONObject().put("helper", here).put("point", JSONObject.NULL).toString() }
     }
@@ -69,6 +69,20 @@ class TapThereTest {
         // The choice, and what it means
         tap(By.desc("Only words")); must("it says so", starts("No pictures, only the words")); shot("5-only-words"); assertFalse("the front page is for asking: this is in the tutorial (0.10)", has(starts("They can never tap")) || has(starts("They never see bank"))); val low = box(starts("No pictures, only the words"))!!; assertTrue("all of it in sight: $low", low.bottom <= dev.displayHeight - 8)
         sh("settings put system font_scale 1.3"); Thread.sleep(2500); open(); shot("6-big-words"); assertNotNull(box(By.desc("Get help")))
+    }
+    // 0.11 (the owner, 31 Dec: "Why can't I update it like I update screen guide")
+    @Test fun aNewVersion() {
+        service(true); var says: String? = """{"version":"99.1","bytes":3400000,"new":"The helper sees a new page sooner."}"""; HelpUpdate.standIn = { says }; HelpUpdate.noFile = true; val pkg = ctx.packageName
+        try {
+            sh("appops set $pkg REQUEST_INSTALL_PACKAGES deny"); open(); must("it says so by itself", words("Ngeya 99.1 is ready")); assertTrue(has(words("The helper sees a new page sooner.")) && has(words("3 MB to download. Ngeya stays switched on."))); shot("50-new-version")
+            tap(words("Later")); assertFalse(has(words("Update"))); ctx.getSharedPreferences("sg", 0).edit().putLong("update_checked", 0L).commit(); open(); Thread.sleep(2500); assertFalse("by itself only once", has(words("Ngeya 99.1 is ready")))
+            tap(By.desc("Menu")); must("in the menu", words("Check for updates")); find(words("Check for updates")); shot("51-menu"); tap(words("Check for updates")); must("asked: again", words("Ngeya 99.1 is ready")); tap(words("Update"))
+            must("the phone must allow it once", words("One thing first")); shot("52-allow"); tap(words("Open the page")); until("the phone's page") { dev.currentPackageName == "com.android.settings" }; Thread.sleep(1200); shot("53-the-phones-page")
+            sh("appops set $pkg REQUEST_INSTALL_PACKAGES allow"); dev.pressBack(); must("it goes on by itself; here the download breaks off", starts("The download did not finish"), 12000); shot("54-no-download"); tap(words("OK"))
+            says = """{"version":"0.1","bytes":3400000}"""; tap(By.desc("Menu")); tap(words("Check for updates")); must("nothing newer", words("You have the newest Ngeya.")); tap(words("OK")); says = null; tap(By.desc("Menu")); tap(words("Check for updates")); must("no internet", starts("I could not check")); tap(words("OK"))
+            // Never in the middle of help
+            says = """{"version":"99.2","bytes":3400000}"""; ctx.getSharedPreferences("sg", 0).edit().putLong("update_checked", 0L).commit(); Live.start("tt", "k", "https://example.org/live/tt", false); open(); Thread.sleep(2500); assertFalse(has(words("Ngeya 99.2 is ready")))
+        } finally { HelpUpdate.standIn = null; HelpUpdate.noFile = false; sh("appops set $pkg REQUEST_INSTALL_PACKAGES default") }
     }
     // 0.10 (the owner, 31 Dec: "Some of this information should be in the tutorial")
     @Test fun theTutorial() {

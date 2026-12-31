@@ -94,6 +94,18 @@ class HelpAppTest {
         assertEquals("short", 3, HowItWorks.PAGES.size); for (p in HowItWorks.PAGES) { assertTrue(p.title, p.title.length <= 42); assertTrue(p.under, p.under.length <= 90) }
         val h = src("HelpHome.kt"); assertEquals("only while somebody is there", 1, Regex("col\\.addView\\(safe\\(\\)\\)").findAll(h).count()); assertTrue("what they choose is still said where they choose", h.contains("Pictures of your screen, also of photos and messages you open."))
     }
+    // 0.11 (the owner, 31 Dec: "Why can't I update it like I update screen guide")
+    @Test fun itsTestVersionsUpdateThemselves() {
+        fun said(v: String, bytes: Long = 3_400_000, more: String = "") = """{"version":"$v","bytes":$bytes,"new":"The helper sees a new page sooner."$more}"""
+        val n = HelpUpdate.parse(said("0.12"), "0.11")!!; assertEquals("https://github.com/michaelmukungalindumbo-code/Screen-Guide/releases/download/ngeya/Ngeya-0.12.apk", n.found.url); assertEquals("The helper sees a new page sooner.", n.what); assertEquals("Ngeya 0.12 is ready", HelpUpdate.ready(n)); assertEquals("3 MB to download. Ngeya stays switched on.", HelpUpdate.size(n))
+        assertTrue("only from our own page", HelpUpdate.parse(said("0.12", more = ",\"url\":\"https://example.org/x.apk\""), "0.11")!!.found.url.startsWith(Updater.FROM + "ngeya/"))
+        for (bad in listOf(said("0.11"), said("0.9"), said("../0.12"), said("0.12", 10), "", "404", "{}")) assertEquals(bad, null, HelpUpdate.parse(bad, "0.11"))
+        assertTrue(HelpUpdate.due(0, HelpUpdate.EVERY_MS)); assertFalse(HelpUpdate.due(1000, 2000)); assertTrue("the clock was changed", HelpUpdate.due(9000, 5))
+        val h = src("HelpHome.kt"); assertEquals("nothing of it on Google Play", 2, Regex("BuildConfig\\.SELF_UPDATE").findAll(h).count()); assertTrue(h.contains("if (BuildConfig.SELF_UPDATE) updates()") && h.contains("if (BuildConfig.SELF_UPDATE && enabled()) col.addView("))
+        assertEquals("a download only after a tap on Update, or after they allowed it", listOf("update(it)", "update(n)", "update(n)"), (listOf("update(it)") + Regex("(?<!fun )\\bupdate\\(n\\)").findAll(h).map { it.value }).toList())
+        val d = file("src/help/debug/AndroidManifest.xml"); assertTrue(d.contains("REQUEST_INSTALL_PACKAGES") && d.contains(".UpdateReceiver")); val g = file("build.gradle.kts"); assertTrue("only the test versions", g.contains("getByName(\"debug\").manifest.srcFile(\"src/help/debug/AndroidManifest.xml\")") && !g.contains("getByName(\"play\").manifest.srcFile(\"src/help"))
+        assertTrue(Updater.failed(4).isNotEmpty() && listOf(1, 2, 3, 4, 5, 6, 7).none { Updater.failed(it).contains("ScreenGuide") })
+    }
     @Test fun whatTapThereMayDo() {
         val m = file("src/help/AndroidManifest.xml")
         for (no in listOf("REQUEST_INSTALL", "READ_CONTACTS", "gms.ads", "LOCATION", "READ_MEDIA", "SYSTEM_ALERT", ".MainActivity", ".TestActivity", "CAMERA")) assertFalse(no, m.contains(no))

@@ -115,7 +115,7 @@ class HelpHome : Activity() {
         window.insetsController?.setSystemBarsAppearance(if (dark) 0 else both, both)
     }
     override fun onWindowFocusChanged(on: Boolean) { super.onWindowFocusChanged(on); if (on) bars() }
-    override fun onResume() { super.onResume(); Server.race(); drawn = ""; tick.run(); if (enabled()) asked?.let { asked = null; it() } }
+    override fun onResume() { super.onResume(); Server.race(); drawn = ""; tick.run(); if (enabled()) asked?.let { asked = null; it() }; if (BuildConfig.SELF_UPDATE) updates() }
     override fun onPause() { super.onPause(); ui.removeCallbacks(tick) }
     override fun onSaveInstanceState(b: Bundle) { super.onSaveInstanceState(b); b.putInt("how", howAt) }
     @Deprecated("Deprecated in Java") override fun onBackPressed() { @Suppress("DEPRECATION") if (!howBack()) super.onBackPressed() }
@@ -396,6 +396,50 @@ class HelpHome : Activity() {
         val l = Helpers.with(people(), got.first.ifEmpty { got.second }, got.second); Helpers.keep(this, l); ask(l[0])
     }
 
+    // ---- a new version (0.11, only in test versions: HelpUpdate) ----
+    private var allowing: HelpUpdate.New? = null   // they went to "Allow from this source" for this one
+    private fun sg() = getSharedPreferences("sg", MODE_PRIVATE)
+    // Never while somebody helps, before the tutorial is read, or while the switch is off: an update would not open the lock, and the three steps are only shown for a version from a file
+    private fun quiet() = enabled() && howAt < 0 && Live.id == null && !busy
+    private fun mayInstall() = Build.VERSION.SDK_INT < 26 || packageManager.canRequestPackageInstalls()
+    private fun updates() {
+        if (!quiet()) return
+        sg().getString("update_failed", null)?.let { why -> sg().edit().remove("update_failed").apply(); allowing = null; tell("The update", why); return }   // Android's answer to the last try, said once
+        allowing?.let { n -> allowing = null; if (mayInstall()) { update(n); return } }
+        val now = System.currentTimeMillis(); if (!HelpUpdate.due(sg().getLong("update_checked", 0L), now) || Server.standIn != null && HelpUpdate.standIn == null) return
+        sg().edit().putLong("update_checked", now).apply(); look(false)
+    }
+    // told: they asked, so they get an answer either way. Else a new version is shown by itself, once.
+    private fun look(told: Boolean) = Thread {
+        val (ok, n) = HelpUpdate.check(BuildConfig.VERSION_NAME)
+        runOnUiThread {
+            if (isFinishing || isDestroyed || !quiet()) return@runOnUiThread
+            if (n != null && (told || sg().getString("update_offered", "") != n.found.version && panel?.isShowing != true)) { sg().edit().putString("update_offered", n.found.version).apply(); offer(n) }
+            else if (told) tell(App.name, if (ok) HelpUpdate.NEWEST else HelpUpdate.NO_CHECK)
+        }
+    }.start()
+    private fun tell(t: String, words: String) = sheet(t) { d, col -> col.addView(tv(words, 17f, ink).apply { setPadding(dp(4), dp(10), dp(4), dp(4)) }); col.addView(wide("OK", amber, onAmber) { d.dismiss() }) }
+    private fun offer(n: HelpUpdate.New) = sheet(HelpUpdate.ready(n)) { d, col ->
+        if (n.what.isNotEmpty()) col.addView(tv(n.what, 17f, ink).apply { setPadding(dp(4), dp(10), dp(4), 0) })
+        col.addView(tv(HelpUpdate.size(n), 15.5f, mute).apply { setPadding(dp(4), dp(8), dp(4), dp(2)) })
+        col.addView(wide("Update", amber, onAmber) { d.dismiss(); update(n) }); col.addView(wide("Later", soft, ink, 10) { d.dismiss() })
+    }
+    private fun update(n: HelpUpdate.New) {
+        if (!mayInstall()) { sheet("One thing first") { d, col ->
+            col.addView(tv(HelpUpdate.ALLOW, 17f, ink).apply { setPadding(dp(4), dp(10), dp(4), dp(2)) })
+            col.addView(wide("Open the page", amber, onAmber) { d.dismiss(); allowing = n; try { if (Build.VERSION.SDK_INT >= 26) startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName"))) } catch (_: Exception) { allowing = null } })
+        }; return }
+        val how = tv("Downloading\u2026", 17f, ink).apply { setPadding(dp(4), dp(10), dp(4), dp(10)); accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE }
+        sheet("Updating ${App.name}") { d, col -> d.setCancelable(false); col.addView(how) }; val shown = panel
+        Thread {
+            val apk = if (HelpUpdate.noFile) null else Updater.download(this, n.found) { p -> runOnUiThread { how.text = "Downloading\u2026 $p%" } }
+            if (apk != null) SwitchOn.asked(this)   // the service starts again with the new version, and brings this page back
+            val going = apk != null && Updater.install(this, apk)
+            runOnUiThread { if (isFinishing || isDestroyed) return@runOnUiThread; shown?.dismiss()
+                if (going) Toast.makeText(this, "Updating\u2026 ${App.name} opens again by itself.", Toast.LENGTH_LONG).show() else tell("The update", if (apk == null) Updater.NO_DOWNLOAD else Updater.failed(-1)) }
+        }.start()
+    }
+
     // ---- the menu ----
     private fun menu() = sheet("Menu") { d, col ->
         val look = Profile.str(this, "theme", "auto")
@@ -403,6 +447,7 @@ class HelpHome : Activity() {
         col.addView(plate(row("palette", "Look", when (look) { "light" -> "Light"; "dark" -> "Dark"; else -> "Like my phone" }) { d.dismiss(); pick("Look", listOf("auto" to "Like my phone", "light" to "Light", "dark" to "Dark"), look) { Profile.set(this, "theme", it); recreate() } },
             row("speaker", "Language of the voice", mapOf("ny" to "Nyanja", "bem" to "Bemba")[Guides.lang] ?: "English") { d.dismiss(); pick("Language of the voice", listOf("en" to "English", "ny" to "Nyanja", "bem" to "Bemba"), Guides.lang) { Guides.setLang(this, it) } }))
         col.addView(plate(row("gear", "Switch ${App.name} on or off", if (enabled()) "It is on" else "It is off") { d.dismiss(); settings() }, row("shield", "Privacy policy") { d.dismiss(); web(Server.privacyUrl) }))
+        if (BuildConfig.SELF_UPDATE && enabled()) col.addView(plate(row("refresh", "Check for updates", "You have ${BuildConfig.VERSION_NAME}") { d.dismiss(); look(true) }))
         col.addView(tv("${App.name} ${BuildConfig.VERSION_NAME}. No ads. Your helper only needs the link, not this app.", 14f, mute).apply { layoutParams = lp(12); gravity = Gravity.CENTER })
     }
     private fun pick(t: String, all: List<Pair<String, String>>, now: String, f: (String) -> Unit) = sheet(t) { d, col ->

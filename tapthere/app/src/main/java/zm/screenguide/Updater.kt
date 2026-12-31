@@ -65,7 +65,7 @@ object Updater {
         PackageInstaller.STATUS_FAILURE_STORAGE -> "The phone is too full for the update. Free some space and try again."
         PackageInstaller.STATUS_FAILURE_BLOCKED -> "The phone blocked the update. Nothing changed."
         PackageInstaller.STATUS_FAILURE_CONFLICT, PackageInstaller.STATUS_FAILURE_INCOMPATIBLE, PackageInstaller.STATUS_FAILURE_INVALID ->
-            "This update does not fit the ScreenGuide on this phone. Nothing changed."
+            "This update does not fit the ${App.name} on this phone. Nothing changed."
         else -> "The update did not go in. Nothing changed."
     }
 

@@ -10,7 +10,7 @@ python3 "$here/only.py" "$work/app-src" $LIVE || exit 1
 rm "$work/app-src/app/src/androidTest/java/zm/screenguide/AdsLibraryTest.kt" "$work/app-src/app/src/androidTest/java/zm/screenguide/SignInLibrariesTest.kt"   # they check ScreenGuide's Google libraries, which TapThere does not have
 cd "$root" && git fetch -q origin main && git worktree add -q --detach "$work/tree" origin/main || exit 1
 n=$(ls "$work/tree" | sed -n 's/^screenguide-src-v0\.\([0-9]*\)\.zip$/\1/p' | sort -n | tail -1); zip="$work/tree/screenguide-src-v0.$((n + 1)).zip"   # the workflows take the newest and the highest one
-(cd "$work/app-src" && zip -qr "$zip" .) && cd "$work/tree" && git add -f "$zip" && git commit -qm "TapThere: $title (throwaway branch, never merged)
+(cd "$work/app-src" && zip -qr "$zip" .) && cp "$here/ngeya-test-version.yml" "$work/tree/.github/workflows/" && cd "$work/tree" && git add -f "$zip" .github/workflows/ngeya-test-version.yml && git commit -qm "TapThere: $title (throwaway branch, never merged)
 
 ${TRAILER:-Co-Authored-By: Claude <noreply@anthropic.com>}" && git push -q -f origin HEAD:refs/heads/tapthere 2>&1 | grep -v '^remote:'
 sha=$(git rev-parse HEAD); echo "$sha" > /tmp/tapthere-sha; cd "$root"; git worktree remove --force "$work/tree"; echo "commit $sha"
