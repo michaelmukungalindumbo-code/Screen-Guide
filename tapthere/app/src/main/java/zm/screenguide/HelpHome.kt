@@ -406,7 +406,7 @@ class HelpHome : Activity() {
         if (!quiet()) return
         sg().getString("update_failed", null)?.let { why -> sg().edit().remove("update_failed").apply(); allowing = null; tell("The update", why); return }   // Android's answer to the last try, said once
         allowing?.let { n -> allowing = null; if (mayInstall()) { update(n); return } }
-        val now = System.currentTimeMillis(); if (!HelpUpdate.due(sg().getLong("update_checked", 0L), now) || Server.standIn != null && HelpUpdate.standIn == null) return
+        val now = System.currentTimeMillis(); if (!HelpUpdate.due(sg().getLong("update_checked", 0L), now) || Server.standIn != null && !HelpUpdate.tried()) return
         sg().edit().putLong("update_checked", now).apply(); look(false)
     }
     // told: they asked, so they get an answer either way. Else a new version is shown by itself, once.

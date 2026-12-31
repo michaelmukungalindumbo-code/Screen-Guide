@@ -20,6 +20,7 @@ object HelpUpdate {
     fun due(last: Long, now: Long) = now - last >= EVERY_MS || now < last
 
     @Volatile internal var standIn: (() -> String?)? = null                 // for TapThereTest: what the small file says. Always null in the app.
+    internal fun tried() = standIn != null
     @Volatile internal var noFile = false                                   // for TapThereTest: a download that breaks off
     // Did it get an answer, and is there a newer one? Not on the main thread.
     fun check(mine: String): Pair<Boolean, New?> = try {

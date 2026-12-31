@@ -103,6 +103,7 @@ class HelpAppTest {
         assertTrue(HelpUpdate.due(0, HelpUpdate.EVERY_MS)); assertFalse(HelpUpdate.due(1000, 2000)); assertTrue("the clock was changed", HelpUpdate.due(9000, 5))
         val h = src("HelpHome.kt"); assertEquals("nothing of it on Google Play", 2, Regex("BuildConfig\\.SELF_UPDATE").findAll(h).count()); assertTrue(h.contains("if (BuildConfig.SELF_UPDATE) updates()") && h.contains("if (BuildConfig.SELF_UPDATE && enabled()) col.addView("))
         assertEquals("a download only after a tap on Update, or after they allowed it", listOf("update(it)", "update(n)", "update(n)"), (listOf("update(it)") + Regex("(?<!fun )\\bupdate\\(n\\)").findAll(h).map { it.value }).toList())
+        for (f in File("src/main/java/zm/screenguide").listFiles()!!) assertFalse("only a phone test sets it: ${f.name}", f.readText().contains("HelpUpdate.noFile ="))
         val d = file("src/help/debug/AndroidManifest.xml"); assertTrue(d.contains("REQUEST_INSTALL_PACKAGES") && d.contains(".UpdateReceiver")); val g = file("build.gradle.kts"); assertTrue("only the test versions", g.contains("getByName(\"debug\").manifest.srcFile(\"src/help/debug/AndroidManifest.xml\")") && !g.contains("getByName(\"play\").manifest.srcFile(\"src/help"))
         assertTrue(Updater.failed(4).isNotEmpty() && listOf(1, 2, 3, 4, 5, 6, 7).none { Updater.failed(it).contains("ScreenGuide") })
     }
