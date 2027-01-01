@@ -6,5 +6,5 @@ class Step(val match: List<String>, val say: Map<String, String>, val audio: Str
 class Guide(val id: String, val title: Map<String, String>, val done: Map<String, String>, val steps: List<Step>, val keywords: List<String>, val doneWhen: String? = null, val hint: Map<String, String>? = null, val by: String? = null,
             val about: Map<String, String>? = null, val shade: Boolean = false,
             val placed: Boolean = false)   // v0.161: where its steps belong was worked out here (Teach.placed), not recorded
-object Guides { var ownTap: String? = null; var lang = "en" }
+object Guides { var ownTap: String? = null; var lang = "en"; val straight = mapOf<String, List<String>>() }
 object Teach { const val ASK = "?"; const val HOME = "home"; const val INSIDE = "inside"; fun homeLike(p: String?, h: Boolean) = h; fun typedThenTap(say: String?) = false }
