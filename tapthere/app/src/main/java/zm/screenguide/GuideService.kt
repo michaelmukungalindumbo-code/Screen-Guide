@@ -1340,7 +1340,7 @@ class GuideService : AccessibilityService(), TextToSpeech.OnInitListener {
                 var left: IntArray? = intArrayOf(r.left, r.top, r.right, r.bottom)
                 for ((j, o, c) in lids) { val now = left ?: break; if (j == at || c == r || !Rect.intersects(c, r)) continue
                     val rest = LiveLook.free(now, intArrayOf(c.left, c.top, c.right, c.bottom), (14 * d).toInt()); if (rest !== now && (j < over.size && at >= over.size || (j < over.size) == (at < over.size) && liesOver(o, n))) left = rest }
-                val rest = left ?: continue; r.set(rest[0], rest[1], rest[2], rest[3])
+                val rest = left ?: continue; if (t.isNotEmpty()) r.set(rest[0], rest[1], rest[2], rest[3])   // one without a name is found again by its place
             }
             items.put(JSONObject().also { if (k == "tap" && twin == null) whole[place] = it }.put("t", LiveLook.clean(t, 120)).put("k", k)   // v0.176: long numbers do not leave the phone at all
                 .put("x", LiveShot.part(r.left / sw)).put("y", LiveShot.part(r.top / sh)).put("w", LiveShot.part(r.width() / sw)).put("h", LiveShot.part(r.height() / sh)))
