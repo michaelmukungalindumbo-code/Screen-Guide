@@ -175,6 +175,11 @@ Shared files changed in 0.7, so ScreenGuide needs them too: `GuideService.kt`, `
 - Android 11 closes the app at the moment "Allow from this source" is switched on, so what it was about to do is written down (`HelpUpdate.waiting`). ScreenGuide forgets it there (`MainActivity.updateWaiting`): tell its chat.
 - 0.12 is 0.11 with a new number, so that he can try the button.
 
+**0.13** (his picture, 1 January: "Read the comment on the card"; on Ngeya's public page). The card said "Look for “Updates”. Your helper pointed at it, but it is not on this screen now", with the ring on Updates right under it, in WhatsApp.
+- The button was not found at the moment the tap came and was found a little later: the ring came, the card stayed as it was. **Rule: the card and the ring always say the same.** Found later: the card is written again and moves out of the way (`liveCard`, `liveCardHere`). Before it says "not on this screen" it looks three times more, about a second (`LiveLook.TRIES`). "Look for …" stays 20 seconds and not 5, so that they have time to find it. Why it was not found at once in his case is not known.
+- The ring lay on the letters, and the arrow on the button's own picture. While a button at the bottom has a badge, its name for screen readers is "Updates, New notification" (that is how Google's own buttons of this kind do it; not checked inside WhatsApp): Ngeya took that for another thing and ringed only the word. Now it is the same button (`LiveLook.same`, `inside`), the helper gets it once, with the short name, and small words get room inside the ring (`LiveLook.room`).
+- For ScreenGuide later: `GuideService.kt`, `LiveLook.kt`. Phone test `aButtonFoundLater`.
+
 **Released:** server 1.28.9, pull request 75 in `Screen-Guide-Server`, on 30 December, when the owner wrote "Release pull request 75". The helper's page says Ngeya for Ngeya 0.4 (an older TapThere still gets ScreenGuide's name), and `/live/privacy` was seen live.
 
 **Waiting for the owner**, released from the ScreenGuide chat:
