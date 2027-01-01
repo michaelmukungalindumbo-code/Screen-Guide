@@ -944,6 +944,25 @@ class LiveGuideTest {
             Live.windowIs = { android.graphics.Bitmap.createBitmap(app.width, app.height, android.graphics.Bitmap.Config.ARGB_8888).apply { eraseColor(0xFF3355AA.toInt()) } }; chatApp("contact"); waitFor("the contact as it is, with our buttons") { sent.last().contains("Voice call") && !sent.last().contains("clean") }; Thread.sleep(2500); buttonsWhole("beside the call button"); assertFalse(near(px(last(), dev.displayWidth / 2, dev.displayHeight / 2), 0x3355AA))
         } finally { Live.windowIs = null; Live.ringThere = false; Server.standIn = null; Live.stop(); Thread.sleep(2500) }
     }
+    // 0.13 (the owner's picture, 1 Jan: "Read the comment on the card"): it said that Updates is not on this screen, and the ring was on Updates
+    @Test fun aButtonFoundLater() {
+        sent.clear(); helperThere = false; point = null; pointNo = 0; Guides.active = null; Guides.setLang(ctx, "en")
+        Server.standIn = { _, body -> body?.optJSONObject("screen")?.let { sent.add(it.toString()) }; 200 to JSONObject().put("helper", helperThere).put("point", point ?: JSONObject.NULL).toString() }
+        try {
+            Live.start("t14", "k", "https://example.org/live/t14"); helperThere = true; chatApp("badge"); waitFor("the page is sent") { sent.lastOrNull()?.contains("Communities") == true }
+            val items = JSONObject(sent.last()).getJSONArray("items").let { a -> (0 until a.length()).map { a.getJSONObject(it) } }.filter { it.optString("t").startsWith("Updates") }
+            assertEquals("one button for the helper, with the name people see: $items", listOf("Updates"), items.map { it.optString("t") }); val tab = box(By.desc("Updates, New notification"))!!; val word = box(By.text("Updates"))!!; assertTrue("the whole button: $items, it is $tab", Math.abs(items[0].getDouble("h") * dev.displayHeight - tab.height()) < 3)
+            // They opened something else meanwhile: the card says so, and there is no ring
+            chatApp("strange"); Thread.sleep(1500); pointAt("Updates", word); waitFor("not here") { Guides.onCard.startsWith("Look for \u201CUpdates\u201D.") }; assertNull(Guides.onRing); shot("live-98-look-for"); Thread.sleep(6500); assertTrue("it waits for them to find it: ${Guides.onCard}", Guides.onCard.startsWith("Look for"))
+            // They went back: the ring, and now the card says it too
+            chatApp("badge"); waitFor("the ring and the card agree") { Guides.onRing != null && Guides.onCard == "Tap \u201CUpdates\u201D." }; Thread.sleep(900); shot("live-99-found-later"); liveSide("found later")
+            val ring = Guides.onRing!!; assertTrue("round the whole button, not only its word $word: $ring, the button is $tab", ring.contains(tab.centerX(), tab.top + 3) && ring.contains(tab.centerX(), tab.centerY()))
+            val card = box(By.pkg(ctx.packageName).textStartsWith("Tap \u201CUpdates\u201D"))!!; assertTrue("the card $card is not on the ring or its arrow $ring", card.bottom <= ring.top - 60 || card.top >= ring.bottom)
+            // Pointed at while it is here: at once, and never "not on this screen"
+            tap(ring); waitFor("gone with the tap") { Guides.onRing == null }; Thread.sleep(800); pointAt("Updates", word); waitFor("at once") { Guides.onCard == "Tap \u201CUpdates\u201D." && Guides.onRing != null }
+        } finally { Server.standIn = null; Live.stop(); Thread.sleep(1500) }
+    }
+    private fun tap(r: Rect) = sh("input tap ${r.centerX()} ${r.centerY()}")
     // 0.9 (the owner, 30 Dec: "I tried using independent mobile networks, MTN and Airtel, the response time is taking forever"): each picture is three seconds and more on its way
     @Test fun aWeakNetwork() {
         sent.clear(); pics.clear(); helperThere = false; point = null; pointNo = 0; Guides.active = null; Guides.setLang(ctx, "en"); var slow = 3200L

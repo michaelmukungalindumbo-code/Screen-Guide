@@ -29,6 +29,20 @@ object LiveLook {
     // The helper pointed at a box to type in: they are in it now, with the keyboard, and were not before. Words the helper wrote themselves stay ("Type your name here").
     fun inTheBox(now: Boolean, before: Boolean?, say: String) = now && before == false && say.isBlank()
 
+    // Ngeya 0.13 (the owner's picture, 1 Jan: the card said "Look for “Updates” … it is not on this screen now", with the ring on Updates under it). The button was not found at that moment, was found
+    // a little later, and the card stayed. TRIES: looks again this often before it says so (a page that is still opening answers a moment later). Once it is there, the card says "Tap". LOOK_FOR: how many looks it waits for that.
+    const val TRIES = 3; const val TRY_MS = 350L; const val LOOK_FOR = 50
+    // The same button, with what a badge adds to its name for screen readers: "Updates" and "Updates, New notification"
+    fun same(a: String, b: String) = a.isNotEmpty() && b.isNotEmpty() && (a == b || a.startsWith("$b,") || b.startsWith("$a,"))
+    private val count = Regex("\\d{1,3}\\+?")
+    // May these words stand inside the button called name? Its own name again, or the number on its badge
+    fun inside(words: String, name: String) = words.isEmpty() || same(words, name) || count.matches(words)
+    // The line of the ring lies on the edge of what it is around: a small word lost its first letter under it. Small things get some room.
+    fun room(l: Int, t: Int, r: Int, b: Int, w: Int, h: Int, d: Float): IntArray {
+        val m = (8 * d).toInt(); val x = if (r - l < 48 * d || b - t < 30 * d) m else 0; val y = if (b - t < 40 * d) m else 0
+        return intArrayOf(maxOf(l - x, minOf(l, 2)), maxOf(t - y, minOf(t, 2)), minOf(r + x, maxOf(r, w - 2)), minOf(b + y, maxOf(b, h - 2)))
+    }
+
     // The words as the helper's page has them (the server hides long numbers and joins the spaces)
     // v0.176 (the owner's tablet): what a screen reader adds is not part of a button's name ("..., Double tap to call."), and it was read out.
     // Only at the end, and only after a name. These are the words that leave the phone: long numbers do not (Numbers).
@@ -45,7 +59,7 @@ object LiveLook {
     fun pick(now: List<Item>, label: String, l: Int, t: Int, r: Int, b: Int, taps: Boolean? = null): Int {
         fun far(i: Item) = Math.abs((i.l + i.r) - (l + r)) + Math.abs((i.t + i.b) - (t + b))
         val n = named(label)
-        if (n != null) return now.indices.filter { clean(now[it].name) == n && (taps == null || now[it].taps == taps) }.minByOrNull { far(now[it]) } ?: -1
+        if (n != null) { val may = now.indices.filter { (taps == null || now[it].taps == taps) && same(clean(now[it].name), n) }; return (may.filter { clean(now[it].name) == n }.ifEmpty { may }).minByOrNull { far(now[it]) } ?: -1 }
         fun over(i: Item): Double {
             val w = minOf(i.r, r) - maxOf(i.l, l); val h = minOf(i.b, b) - maxOf(i.t, t); if (w <= 0 || h <= 0) return 0.0
             val all = (i.r - i.l).toDouble() * (i.b - i.t) + (r - l).toDouble() * (b - t) - w.toDouble() * h

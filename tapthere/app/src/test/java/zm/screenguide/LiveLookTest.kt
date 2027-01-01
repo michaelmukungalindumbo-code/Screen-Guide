@@ -9,6 +9,22 @@ class LiveLookTest {
     private fun i(n: String, l: Int, t: Int, r: Int, b: Int, box: Boolean = false) = LiveLook.Item(n, l, t, r, b, box)
     private val now = listOf(i("Home", 0, 40, 60, 90), i("(typed)", 70, 40, 250, 90, true), i("Send", 260, 40, 310, 90), i("Send", 260, 600, 310, 640), i("Call 0977123456", 0, 200, 320, 260))
 
+    // Ngeya 0.13 (the owner's picture, 1 Jan): the button at the bottom of WhatsApp is called "Updates, New notification" while it has a badge
+    @Test fun aBadgeIsNotAnotherButton() {
+        assertTrue(LiveLook.same("Updates", "Updates, New notification") && LiveLook.same("Updates, New notification", "Updates") && LiveLook.same("Chats", "Chats")); assertFalse(LiveLook.same("Update", "Updates") || LiveLook.same("Updates", "Updates now") || LiveLook.same("", ""))
+        assertTrue(LiveLook.inside("", "Updates") && LiveLook.inside("3", "Updates") && LiveLook.inside("99+", "Updates") && LiveLook.inside("Updates", "Updates")); assertFalse(LiveLook.inside("Good morning", "Mum") || LiveLook.inside("12:30", "Mum"))
+        val tabs = listOf(i("Chats", 0, 600, 80, 640), i("Updates, New notification", 80, 600, 160, 640), i("Calls", 240, 600, 320, 640)); assertEquals("the badge came meanwhile", 1, LiveLook.pick(tabs, "Updates", 90, 620, 150, 638)); assertEquals("or went", 0, LiveLook.pick(tabs, "Chats, 2 new notifications", 0, 600, 80, 640))
+        assertEquals("the very name first", 1, LiveLook.pick(listOf(i("Updates, New notification", 90, 620, 150, 638), i("Updates", 0, 0, 60, 20)), "Updates", 90, 620, 150, 638))
+    }
+    @Test fun theRingLeavesTheWordsFree() {
+        assertEquals("a small word gets room on all sides", listOf(194, 1509, 340, 1591), LiveLook.room(210, 1525, 324, 1575, 720, 1600, 2f).toList().let { listOf(it[0], it[1], it[2], it[3]) })
+        assertEquals("a wide row stays as it is", listOf(0, 300, 720, 420), LiveLook.room(0, 300, 720, 420, 720, 1600, 2f).toList()); val e = LiveLook.room(4, 1560, 60, 1598, 720, 1600, 2f); assertTrue("never off the screen: ${e.toList()}", e[0] >= 2 && e[3] <= 1598 && e[1] < 1560 && e[2] > 60)
+    }
+    @Test fun theCardAndTheRingAgree() {
+        val g = java.io.File("src/main/java/zm/screenguide/GuideService.kt").readText()
+        assertTrue("found later: the card is written again", g.contains("if (!liveCardHere) { liveWas = liveNow; liveCard(p, r, false) }")); assertTrue("it looks again before it says so", LiveLook.TRIES * LiveLook.TRY_MS in 900..1500 && g.contains("tries < LiveLook.TRIES")); assertEquals("only one place writes it", 1, Regex("LiveLook\\.say\\(p\\.optString").findAll(g).count())
+    }
+
     @Test fun theSameThingEvenWhenItMoved() {
         assertEquals(3, LiveLook.pick(now, "Send", 255, 560, 310, 600)); assertEquals(2, LiveLook.pick(now, "Send", 255, 60, 310, 110))   // two with that name: the nearest
         assertEquals(4, LiveLook.pick(now, "Call \u2022\u2022\u2022\u2022", 0, 210, 320, 270))                                        // the helper sees no long numbers
