@@ -190,6 +190,12 @@ Shared files changed in 0.7, so ScreenGuide needs them too: `GuideService.kt`, `
 - Phone test `aPageOfGoogles`. Trap: `uiAutomation` without the flag restarts our service in the middle of a test.
 - For ScreenGuide later: `GuideService.kt`, `LiveLook.kt`, `LiveShot.kt`.
 
+**Ngeya's own web address** (1 January, his picture of the SMS with the link: "Why is it still showing screen guide? Isn't it supposed to be an independent app"; asked whether to prepare the free address, he answered "Yes, a free").
+- The link came from the server both apps share, whose address has ScreenGuide's name. `tapthere-tools/address/` is a Cloudflare Pages site that passes Ngeya's requests on to it: `_worker.js` (only `/live/…`, `/health`, `/crash`, `/event`, `/config`, `/privacy`; the rest of the server cannot be reached by it) and `index.html`. It keeps nothing. Checks: `node tapthere-tools/address_test.mjs`. He uploads the two files as a zip (`zip -X ngeya-address.zip _worker.js index.html`, both at the top of the zip) under Workers & Pages, Create application, Pages, Drag and drop, project name `ngeya`. **Not a Worker: a Worker's address has his full name.**
+- Tried with `slow.py` and the real page (`PAGE=`): as quick as without it; about 50 requests a minute for the helper. Free: 100,000 a day, shared with ScreenGuide's relay.
+- Waiting: (1) he makes the site and tells the address it got; (2) the server change, branch `own-address` of Screen-Guide-Server (1.32.0, `_LIVE_HOMES`), becomes a pull request only when the address answers, and waits for his word; (3) Ngeya 0.15 uses the address in place of the relay and for the privacy policy.
+- Before Google Play: `CONTACT_EMAIL` is not set on Render, so the privacy policies name no address to write to. Ask him which one; he sets it on Render.
+
 **Released:** server 1.28.9, pull request 75 in `Screen-Guide-Server`, on 30 December, when the owner wrote "Release pull request 75". The helper's page says Ngeya for Ngeya 0.4 (an older TapThere still gets ScreenGuide's name), and `/live/privacy` was seen live.
 
 **Waiting for the owner**, released from the ScreenGuide chat:

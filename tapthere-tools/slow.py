@@ -1,6 +1,7 @@
 """The real server code (main.py), the real helper's page in Chrome, and a pretend phone, over networks as slow as we like.
 usage: slow.py <old|new> <good|fair|weak|poor> [seconds] ; old: Ngeya 0.8 (with server 1.29.0), new: 0.9 with 1.30.0. SERVER: the folder of the server; PICS: a folder with four screenshots
-s0.png to s3.png of a real phone (never put those in this repository: it is public). It prints how long a tap takes to reach the phone, and a new screen to reach the helper."""
+s0.png to s3.png of a real phone (never put those in this repository: it is public). It prints how long a tap takes to reach the phone, and a new screen to reach the helper.
+PAGE: where the helper opens the link, when that is not the server itself: Ngeya's own address (address_test.mjs serve 8902 http://127.0.0.1:8901, then PAGE=http://127.0.0.1:8902)."""
 import sys, asyncio, json, time, re, gzip, base64, random, io, os, statistics as st
 SRV = os.environ.get('SERVER', '/home/claude/screen-guide-server'); sys.path[:0] = [SRV + '/tests/stubs', SRV]
 import main
@@ -105,7 +106,7 @@ async def main_():
         b = await pw.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox']); c = await b.new_context(viewport={'width': 600, 'height': 790}); pg = await c.new_page()
         await c.add_init_script("try{localStorage.setItem('helper','1')}catch(e){}")
         cdp = await c.new_cdp_session(pg); await cdp.send('Network.enable'); await cdp.send('Network.emulateNetworkConditions', {'offline': False, 'latency': rtt * 1000, 'downloadThroughput': hdown * 125, 'uploadThroughput': hup * 125})
-        t0 = time.time(); await pg.goto('http://127.0.0.1:8901/live/' + lid)
+        t0 = time.time(); await pg.goto(os.environ.get('PAGE', 'http://127.0.0.1:8901') + '/live/' + lid)
         seen = {}; taps = []; seenring = []
         async def watch():
             while True:
