@@ -180,6 +180,16 @@ Shared files changed in 0.7, so ScreenGuide needs them too: `GuideService.kt`, `
 - The ring lay on the letters, and the arrow on the button's own picture. While a button at the bottom has a badge, its name for screen readers is "Updates, New notification" (that is how Google's own buttons of this kind do it; not checked inside WhatsApp): Ngeya took that for another thing and ringed only the word. Now it is the same button (`LiveLook.same`, `inside`), the helper gets it once, with the short name, and small words get room inside the ring (`LiveLook.room`).
 - For ScreenGuide later: `GuideService.kt`, `LiveLook.kt`. Phone test `aButtonFoundLater`.
 
+**0.14 and server 1.31.0** (his test with a helper on a tablet, 1 January: two recordings and pictures of both, "What do you think"; 0.14 is on the public page; the server part is **pull request 78 of Screen-Guide-Server and waits for his word**). The whole task worked: Drive, "+", Scan, one page scanned, in about a minute and a half; switching on took 35 seconds (77 before).
+- **25 seconds lost:** the helper tapped Drive's "+" twice and the ring went to the three dots of the file under it. What lies under another button is now cut off or left out of what the helper can tap (`LiveLook.free`, `GuideService.liesOver`).
+- **The scanner was never shown:** from the moment it opened (1:12) until the end (2:32) the helper saw Drive's old menu, with "They are in Google Play services" above it. Google's own part of the phone (`com.google.android.gms`) was always taken for a small window over an app. Now: on Android 14 and newer the window's own picture says whether anything shows through it (`liveOpaque`, `LiveShot.opaque`); on older phones the last page is compared with what is there (`liveBehind`), and an old page is never drawn behind something else. If too little of such a page can be read (fewer than four names, and not a scanner), it is not shown, because Google's pages also hold passwords and cards: the helper is told.
+- **Rule: the helper never sees an old page as if it were the one that is open.** If another app is in front and nothing of it was sent for 8 seconds, the helper is told (`liveStuckNow`, `blind`, with a reason in `why`, which the server counts as `live_blind_…`).
+- Not proved on his phone: why exactly only one small part of the scanner was known. The names on a page are now asked again every two seconds while there are fewer than four.
+- "They are in Drive" stays while Google's or Android's own window is over it.
+- Server: "This page cannot be shown" with a button "Ask what they see"; the thin second ring on the tablet is gone. `tests/test_v1310_blind.py`.
+- Phone test `aPageOfGoogles`. Trap: `uiAutomation` without the flag restarts our service in the middle of a test.
+- For ScreenGuide later: `GuideService.kt`, `LiveLook.kt`, `LiveShot.kt`.
+
 **Released:** server 1.28.9, pull request 75 in `Screen-Guide-Server`, on 30 December, when the owner wrote "Release pull request 75". The helper's page says Ngeya for Ngeya 0.4 (an older TapThere still gets ScreenGuide's name), and `/live/privacy` was seen live.
 
 **Waiting for the owner**, released from the ScreenGuide chat:
