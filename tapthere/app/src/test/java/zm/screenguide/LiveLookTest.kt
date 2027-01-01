@@ -92,7 +92,7 @@ class LiveLookTest {
     @Test fun theWiring() {
         fun src(n: String) = listOf("src/main/java/zm/screenguide/$n", "app/src/main/java/zm/screenguide/$n").map { File(it) }.first { it.exists() }.readText()
         val g = src("GuideService.kt"); val live = g.substringAfter("// ---- Live help: someone the person trusts").substringBefore("// ---- A card over any app")
-        assertTrue("nothing is sent before somebody opened the link", live.contains("val send = if (Live.helper && text != null"))
+        assertTrue("nothing is sent before somebody opened the link", live.contains("else if (Live.helper && text != null") && live.contains("val stuck = Live.helper && livePics() && liveStuckNow()") && live.contains("val send = if (stuck) {"))
         assertTrue(live.contains("\"Stop live help\"")); assertFalse("no bar over the top of the app", g.contains("liveBar"))
         assertTrue(live.contains("if (pkg == packageName || sensitive(pkg, nodes)) return JSONObject().put(\"private\", true)"))   // as before
         assertTrue("never what they typed", live.contains("hint.ifEmpty { if (t.isEmpty()) \"\" else LiveLook.TYPED }"))
