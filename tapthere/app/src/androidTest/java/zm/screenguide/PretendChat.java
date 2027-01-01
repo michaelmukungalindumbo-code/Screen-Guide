@@ -79,6 +79,9 @@ public class PretendChat extends Activity {
             "d|Recording 20261209 093015 part.mp4", "r|Letters.doc"}, new String[] {"r|Home", "r|Starred", "r|Shared"});
         // Ngeya 0.13 (the owner's picture, 1 Jan): a button at the bottom made of a picture and a small word, with a badge that only its name for screen readers tells
         page("badge", new String[] {"t|Chats app", "i|Camera"}, many(new String[] {"s|All", "r|Mum|chat"}, 12, new String[] {}), new String[] {"b|Chats|", "b|Updates|, New notification", "b|Communities|", "b|Calls|"});
+        // 0.14: files with three dots at the end of each, some of them under the "+"; and a page that says next to nothing to screen readers
+        page("filesdots", new String[] {"e|Search in files"}, new String[] {"o|Report one.pdf", "o|Report two.pdf", "o|Old list.xls", "o|Minutes.doc", "o|Class.jpg", "o|Exam papers.pdf", "o|Notes.txt", "o|Plan.doc", "o|Letters.doc", "o|Songs.doc"}, new String[] {"r|Home", "r|Starred", "r|Shared"});
+        page("poor", new String[] {"i|Flash"}, new String[] {}, new String[] {});
         page("scanner", new String[] {"i|Close"}, new String[] {"t|Put the page in the frame", "t|\u2013", "t|\u2013", "t|\u2013", "t|\u2013", "t|\u2013", "t|\u2013", "r|Take a picture", "r|Auto capture"}, new String[] {"r|Manual"});
         // v0.177: pages that a helper must never see
         page("password", new String[] {"i|Back|chats"}, new String[] {"t|Sign in", "r|Forgot it?", "q|Choose|quick:Choose one:Rename"}, new String[] {"w|Secret word"});
@@ -148,6 +151,11 @@ public class PretendChat extends Activity {
         if (kind.equals("d")) {
             View d = new View(this) { final android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG); @Override protected void onDraw(android.graphics.Canvas c) { p.setColor(Color.BLACK); p.setTextSize(15 * dp); c.drawText(words, 6 * dp, 32 * dp, p); } };
             d.setContentDescription(words + ", video"); d.setClickable(true); d.setLayoutParams(new LinearLayout.LayoutParams(-1, (int) (52 * dp))); return d;
+        }
+        if (kind.equals("o")) {
+            LinearLayout l = new LinearLayout(this); l.setGravity(Gravity.CENTER_VERTICAL); l.setClickable(true); l.setLayoutParams(new LinearLayout.LayoutParams(-1, (int) (52 * dp)));
+            TextView n = new TextView(this); n.setText(words); n.setTextSize(17); n.setTextColor(Color.BLACK); l.addView(n, new LinearLayout.LayoutParams(0, -2, 1f));
+            TextView o = new TextView(this); o.setText(""); o.setContentDescription("More actions for " + words); o.setBackgroundColor(0xFFDDDDDD); o.setClickable(true); l.addView(o, new LinearLayout.LayoutParams((int) (48 * dp), (int) (48 * dp))); return l;
         }
         if (kind.equals("b")) {
             LinearLayout l = new LinearLayout(this); l.setOrientation(LinearLayout.VERTICAL); l.setGravity(Gravity.CENTER); l.setClickable(true); l.setContentDescription(words + (f.length > 2 ? f[2] : "")); View pic = new View(this); pic.setBackgroundColor(0xFF0B5D2A); l.addView(pic, new LinearLayout.LayoutParams((int) (22 * dp), (int) (22 * dp)));

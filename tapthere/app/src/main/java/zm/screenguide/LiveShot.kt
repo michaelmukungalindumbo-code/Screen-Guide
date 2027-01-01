@@ -108,7 +108,22 @@ object LiveShot {
     fun wholeScreen(l: Int, t: Int, r: Int, b: Int, w: Int, h: Int) = l <= w * 2 / 100 && r >= w * 98 / 100 && t <= h * 12 / 100 && b >= h * 85 / 100
     // Android's own questions and lists fill the screen, and the page before shows through them: only their own content counts as checked
     private val through = listOf("permissioncontroller", "packageinstaller", "intentresolver", "systemui", "com.google.android.gms")
-    fun seeThrough(pkg: String) = pkg == "android" || through.any { pkg.contains(it) }
+    fun seeThrough(pkg: String) = pkg == "android" || through.any { pkg.contains(it) } || alsoThrough?.let { pkg == it } == true
+    @Volatile internal var alsoThrough: String? = null   // for LiveGuideTest: a page of ours counts as one of these. Always null in the app.
+    // Ngeya 0.14 (the owner's test, 1 Jan): Google Drive's "Scan" is a page of Google's own part of the phone. It fills the screen and nothing shows through it, but it was taken for a small
+    // window over Drive, so for more than a minute the helper saw Drive's old menu with "They are in Google Play services" above it. Is it a whole page? Android 14 and newer give the
+    // window's own picture, and where something shows through, that is not solid. alpha: how solid it is; screen, window: the same places in both pictures (grey).
+    fun opaque(alpha: IntArray, screen: IntArray, window: IntArray): Boolean = alpha.size >= 100 && alpha.size == screen.size && screen.size == window.size &&
+        alpha.count { it >= 250 } >= alpha.size * 0.98 && screen.indices.count { Math.abs(screen[it] - window[it]) <= 24 } >= screen.size * 0.6   // a camera's picture moves between the two
+    // Older phones: is the page that we remember really what is behind it? was, now: the same places in both, outside the window's own parts. Too little to compare: yes, as before.
+    fun behind(was: List<IntArray>, now: List<IntArray>): Boolean { var n = 0; var like = 0
+        for (i in was.indices) { val m = was[i].average(); if (was[i].sumOf { (it - m) * (it - m) } <= was[i].size * 30.0) continue; n++; if (alike(was[i], now[i])) like++ }
+        return n < 5 || like >= n * 0.25 }
+    // So much has to be known of a page of Google's own part of the phone before its picture is shown: it also has passwords and cards. The scanner says so little that its name counts.
+    fun known(named: Int, page: String) = named >= 4 || scanner.containsMatchIn(page)
+    private val scanner = Regex("docscan|mlkit|barcode|codescanner", RegexOption.IGNORE_CASE)
+    const val SMALL = 0.25; const val BLIND_MS = 3000L    // less of the screen than this could be read, for so long: the helper is told that the page cannot be shown
+    const val STUCK_MS = 8000L                            // another app is in front, and the helper has heard nothing of it for so long: never an old page as if it were this one
     // The same letters in the same place as in the picture before, also when it is darker now (a window of the app that lets the page before show
     // through): grey copies of that place. Nothing to see in it: no.
     const val PW = 24; const val PH = 6

@@ -9,6 +9,12 @@ class LiveLookTest {
     private fun i(n: String, l: Int, t: Int, r: Int, b: Int, box: Boolean = false) = LiveLook.Item(n, l, t, r, b, box)
     private val now = listOf(i("Home", 0, 40, 60, 90), i("(typed)", 70, 40, 250, 90, true), i("Send", 260, 40, 310, 90), i("Send", 260, 600, 310, 640), i("Call 0977123456", 0, 200, 320, 260))
 
+    // 0.14 (the owner's test, 1 Jan): Drive's "+" lay over the three dots of two files (the places are from his phone)
+    @Test fun whatLiesUnderAnotherButton() {
+        fun free(a: List<Int>, b: List<Int>) = LiveLook.free(a.toIntArray(), b.toIntArray(), 28)?.toList()
+        val plus = listOf(525, 1270, 685, 1430); assertEquals("mostly under it: what is left below can still be tapped", listOf(596, 1430, 712, 1486), free(listOf(596, 1370, 712, 1486), plus)); assertEquals("only an edge is left: nothing", null, free(listOf(596, 1255, 700, 1371), plus))
+        assertEquals("a row goes on beside it", listOf(0, 1250, 525, 1370), free(listOf(0, 1250, 720, 1370), plus)); val row = listOf(0, 300, 720, 420); assertEquals("its own button inside a row takes nothing away", row, free(row, listOf(600, 320, 700, 400))); assertEquals("not near", row, free(row, plus))
+    }
     // Ngeya 0.13 (the owner's picture, 1 Jan): the button at the bottom of WhatsApp is called "Updates, New notification" while it has a badge
     @Test fun aBadgeIsNotAnotherButton() {
         assertTrue(LiveLook.same("Updates", "Updates, New notification") && LiveLook.same("Updates, New notification", "Updates") && LiveLook.same("Chats", "Chats")); assertFalse(LiveLook.same("Update", "Updates") || LiveLook.same("Updates", "Updates now") || LiveLook.same("", ""))

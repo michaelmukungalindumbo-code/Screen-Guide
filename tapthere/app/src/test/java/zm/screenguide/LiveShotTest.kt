@@ -104,6 +104,17 @@ class LiveShotTest {
         val tight = LiveShot.ink(page(300, 40, 0xFFFFFF, intArrayOf(0, 0, 60, 40, 0x000000)), 300)!!.pieces.single(); assertTrue("words up to the edge: ${tight.toList()}", tight[0] - 2 <= 0 && tight[1] - 2 <= 0 && tight[3] + 2 >= 40)
         assertEquals("nothing there", 0, LiveShot.ink(page(200, 40, 0xFFFFFF), 200)!!.pieces.size)
     }
+    // 0.14 (the owner's test, 1 Jan): Drive's scanner was taken for a small window over Drive, and the helper saw Drive's old menu for more than a minute
+    @Test fun aWholePageOfGoogles() {
+        val n = 400; val page = IntArray(n) { it * 37 % 255 }; val solid = IntArray(n) { 255 }
+        assertTrue(LiveShot.opaque(solid, page, page)); assertTrue("a camera's picture moves", LiveShot.opaque(solid, page, IntArray(n) { if (it % 4 == 0) 255 - page[it] else page[it] }))
+        assertFalse("the page before shows through", LiveShot.opaque(IntArray(n) { if (it < 120) 255 else 0 }, page, page)); assertFalse("through a dark film", LiveShot.opaque(IntArray(n) { if (it < 300) 255 else 150 }, page, page))
+        assertFalse("not what is on the screen", LiveShot.opaque(solid, page, IntArray(n) { 0 })); assertFalse("too little seen of it", LiveShot.opaque(IntArray(40) { 255 }, IntArray(40), IntArray(40)))
+        fun words(k: Int) = (0 until 12).map { i -> IntArray(144) { x -> if ((x * (k + 3) + i * 7) % 11 < 4) 220 else 20 } }; val a = words(1); val dark = a.map { p -> IntArray(p.size) { p[it] * 2 / 5 } }
+        assertTrue("the same page, darker", LiveShot.behind(a, dark)); assertFalse("another page", LiveShot.behind(a, words(5))); assertTrue("nothing to compare", LiveShot.behind(a.map { IntArray(144) { 9 } }, words(5))); assertTrue(LiveShot.behind(emptyList(), emptyList()))
+        assertTrue("enough of it can be read", LiveShot.known(4, "")); assertFalse("it could be a password", LiveShot.known(2, "com.google.android.gms.auth.uiflows.Sign")); assertTrue("the scanner says little", LiveShot.known(1, "com.google.android.gms.mlkit.docscan.ui.Page"))
+        for (f in java.io.File("src/main/java/zm/screenguide").listFiles()!!) assertFalse("only a phone test sets it: ${f.name}", f.readText().contains("LiveShot.alsoThrough ="))
+    }
     // 0.9 (the owner, 30 Dec, MTN and Airtel: "the response time is taking forever")
     @Test fun asSmallAsTheNetworkNeeds() {
         assertEquals("good enough: it stays", 1, LiveShot.size(1, 1500)); assertEquals("quick: a better picture", 0, LiveShot.size(1, 400)); assertEquals(0, LiveShot.size(0, 400))

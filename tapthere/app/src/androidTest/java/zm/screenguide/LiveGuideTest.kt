@@ -944,6 +944,29 @@ class LiveGuideTest {
             Live.windowIs = { android.graphics.Bitmap.createBitmap(app.width, app.height, android.graphics.Bitmap.Config.ARGB_8888).apply { eraseColor(0xFF3355AA.toInt()) } }; chatApp("contact"); waitFor("the contact as it is, with our buttons") { sent.last().contains("Voice call") && !sent.last().contains("clean") }; Thread.sleep(2500); buttonsWhole("beside the call button"); assertFalse(near(px(last(), dev.displayWidth / 2, dev.displayHeight / 2), 0x3355AA))
         } finally { Live.windowIs = null; Live.ringThere = false; Server.standIn = null; Live.stop(); Thread.sleep(2500) }
     }
+    // 0.14 (the owner's test with a helper, 1 Jan, "What do you think"): the helper tapped Drive's "+" and the ring went to the three dots under it, twice; then Drive's scanner opened, which
+    // is a page of Google's own part of the phone, and the helper went on seeing Drive's old menu
+    @Test fun aPageOfGoogles() {
+        sent.clear(); pics.clear(); helperThere = false; point = null; pointNo = 0; Guides.active = null; Guides.setLang(ctx, "en"); val chat = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().context.packageName
+        Server.standIn = { _, body -> body?.optJSONObject("screen")?.let { sent.add(it.toString()); body.optString("pic").takeIf { p -> p.isNotEmpty() }?.let { p -> pics.add(p) } }; 200 to JSONObject().put("helper", helperThere).put("point", point ?: JSONObject.NULL).toString() }
+        fun lit(y0: Double, y1: Double): Int { val b = last(); var n = 0; var all = 0; for (y in (b.height * y0).toInt() until (b.height * y1).toInt() step 7) for (x in 5 until b.width * 6 / 10 step 7) { all++; if (px(b, x, y) and 255 > 225) n++ }; return n * 100 / all }
+        try {
+            Live.start("t15", "k", "https://example.org/live/t15", true); helperThere = true; chatApp("filesdots"); waitFor("the files, with a picture", 15000) { pics.isNotEmpty() && sent.last().contains("Toggle menu") }; Thread.sleep(1500)
+            val plus = box(By.desc("Toggle menu"))!!; val w = dev.displayWidth; val h = dev.displayHeight; val items = JSONObject(sent.last()).getJSONArray("items").let { a -> (0 until a.length()).map { a.getJSONObject(it) } }
+            fun at(o: JSONObject) = Rect((o.getDouble("x") * w).toInt() + 2, (o.getDouble("y") * h).toInt() + 2, ((o.getDouble("x") + o.getDouble("w")) * w).toInt() - 2, ((o.getDouble("y") + o.getDouble("h")) * h).toInt() - 2)
+            val under = dev.findObjects(By.descStartsWith("More actions for")).filter { Rect.intersects(it.visibleBounds, plus) }; assertTrue("the test page has dots under the plus", under.size >= 2)
+            val on = items.filter { it.optString("k") == "tap" && it.optString("t") != "Toggle menu" && Rect.intersects(at(it), plus) }; assertTrue("nothing else can be tapped where the plus is $plus: $on", on.isEmpty()); assertTrue("the other dots are all there", items.count { it.optString("t").startsWith("More actions") } >= 5)
+            // A page of Google's own part, solid: the helper sees it, and the name of the app they came from
+            LiveShot.alsoThrough = chat; open(settings); waitFor("the phone's settings", 15000) { sent.last().contains("Network") || sent.last().contains("Battery") }; Thread.sleep(2500); val before = pics.size
+            val cam = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().uiAutomation; Live.windowIs = { cam.takeScreenshot()?.copy(android.graphics.Bitmap.Config.ARGB_8888, false) }
+            chatApp("scanner"); waitFor("the scanner itself", 15000) { pics.size > before && sent.last().contains("Auto capture") }; Thread.sleep(2500); keep("live-a1-the-scanner"); assertTrue("its own white page, not the one before: ${lit(.3, .75)}", lit(.3, .75) > 80); assertTrue("a name people know: ${sent.last().take(60)}", JSONObject(sent.last()).optString("app") == "Settings")
+            // Older phones cannot give the window alone: what can be read of it, and never the old page behind it
+            Live.windowIs = null; open(settings); waitFor("settings again", 15000) { sent.last().contains("Network") || sent.last().contains("Battery") }; Thread.sleep(2500); val n = pics.size; chatApp("scanner"); waitFor("what can be read of it", 15000) { pics.size > n && sent.last().contains("Auto capture") }; Thread.sleep(2500); keep("live-a2-older-phone")
+            // Next to nothing can be read of it: the helper is told, and sees no old page
+            open(settings); waitFor("settings", 15000) { sent.last().contains("Network") || sent.last().contains("Battery") }; Thread.sleep(2500); chatApp("poor"); waitFor("the helper is told that it cannot be shown", 20000) { sent.last().contains("\"blind\":true") && !sent.last().contains("items") }
+            open(settings); waitFor("and sees the next page again", 15000) { sent.last().contains("Network") || sent.last().contains("Battery") }
+        } finally { LiveShot.alsoThrough = null; Live.windowIs = null; Server.standIn = null; Live.stop(); Thread.sleep(2500) }
+    }
     // 0.13 (the owner's picture, 1 Jan: "Read the comment on the card"): it said that Updates is not on this screen, and the ring was on Updates
     @Test fun aButtonFoundLater() {
         sent.clear(); helperThere = false; point = null; pointNo = 0; Guides.active = null; Guides.setLang(ctx, "en")

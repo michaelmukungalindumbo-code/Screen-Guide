@@ -1,1 +1,1 @@
-The card and the ring now always agree, and the ring goes round the whole button.
+Your helper now sees the scanner in Google Drive, and a tap on "+" goes to "+".

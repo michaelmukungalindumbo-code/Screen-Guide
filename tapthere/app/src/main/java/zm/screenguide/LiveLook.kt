@@ -43,6 +43,15 @@ object LiveLook {
         return intArrayOf(maxOf(l - x, minOf(l, 2)), maxOf(t - y, minOf(t, 2)), minOf(r + x, maxOf(r, w - 2)), minOf(b + y, maxOf(b, h - 2)))
     }
 
+    // Ngeya 0.14 (the owner's test, 1 Jan): the helper tapped Drive's "+" twice, and each time the ring went to the three dots of the file under it: 25 seconds. What lies under another
+    // button cannot be tapped there. a: a button; b: one that lies over it. What is left of a to tap (l, t, r, b), or null: nothing worth it. The whole of a, when b is only a part of it.
+    fun free(a: IntArray, b: IntArray, least: Int): IntArray? {
+        val l = maxOf(a[0], b[0]); val t = maxOf(a[1], b[1]); val r = minOf(a[2], b[2]); val d = minOf(a[3], b[3])
+        if (r <= l || d <= t || b[0] >= a[0] && b[1] >= a[1] && b[2] <= a[2] && b[3] <= a[3] && (r - l).toLong() * (d - t) * 2 < (a[2] - a[0]).toLong() * (a[3] - a[1])) return a
+        val parts = listOf(intArrayOf(a[0], a[1], a[2], t), intArrayOf(a[0], d, a[2], a[3]), intArrayOf(a[0], a[1], l, a[3]), intArrayOf(r, a[1], a[2], a[3]))
+        return parts.filter { it[2] - it[0] >= least && it[3] - it[1] >= least }.maxByOrNull { (it[2] - it[0]).toLong() * (it[3] - it[1]) }
+    }
+
     // The words as the helper's page has them (the server hides long numbers and joins the spaces)
     // v0.176 (the owner's tablet): what a screen reader adds is not part of a button's name ("..., Double tap to call."), and it was read out.
     // Only at the end, and only after a name. These are the words that leave the phone: long numbers do not (Numbers).
