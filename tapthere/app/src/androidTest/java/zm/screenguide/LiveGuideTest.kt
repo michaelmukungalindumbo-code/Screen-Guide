@@ -949,7 +949,7 @@ class LiveGuideTest {
     @Test fun aPageOfGoogles() {
         sent.clear(); pics.clear(); helperThere = false; point = null; pointNo = 0; Guides.active = null; Guides.setLang(ctx, "en"); val chat = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().context.packageName
         Server.standIn = { _, body -> body?.optJSONObject("screen")?.let { sent.add(it.toString()); body.optString("pic").takeIf { p -> p.isNotEmpty() }?.let { p -> pics.add(p) } }; 200 to JSONObject().put("helper", helperThere).put("point", point ?: JSONObject.NULL).toString() }
-        fun lit(y0: Double, y1: Double): Int { val b = last(); var n = 0; var all = 0; for (y in (b.height * y0).toInt() until (b.height * y1).toInt() step 7) for (x in 5 until b.width * 6 / 10 step 7) { all++; if (px(b, x, y) and 255 > 225) n++ }; return n * 100 / all }
+        fun lit(y0: Double, y1: Double): Int { val b = last(); var n = 0; var all = 0; for (y in (b.height * y0).toInt() until (b.height * y1).toInt() step 7) for (x in 5 until b.width * 6 / 10 step 7) { all++; if ((b.getPixel(x, y) and 255) > 225) n++ }; return n * 100 / all }
         try {
             Live.start("t15", "k", "https://example.org/live/t15", true); helperThere = true; chatApp("filesdots"); waitFor("the files, with a picture", 15000) { pics.isNotEmpty() && sent.last().contains("Toggle menu") }; Thread.sleep(1500)
             val plus = box(By.desc("Toggle menu"))!!; val w = dev.displayWidth; val h = dev.displayHeight; val items = JSONObject(sent.last()).getJSONArray("items").let { a -> (0 until a.length()).map { a.getJSONObject(it) } }
